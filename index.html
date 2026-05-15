@@ -1,0 +1,3011 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FKS Einsatzentscheidungs-App V12.10 GPS-Kartenmodul</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FKS EL-App">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+body { font-family: Arial, sans-serif; margin:0; background:#eef2f7; color:#0f172a; }
+.wrap { max-width:1000px; margin:auto; padding:14px; }
+.card { background:white; border-radius:18px; padding:18px; margin:14px 0; box-shadow:0 2px 10px #0001; }
+h1 { margin:0 0 6px; font-size:26px; }
+h2 { margin-top:0; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:12px; }
+button { font-size:16px; padding:14px; border-radius:14px; border:1px solid #cbd5e1; background:#fff; cursor:pointer; text-align:left; }
+button:hover { background:#e2e8f0; }
+.primary { background:#0f172a; color:white; }
+.small { font-size:13px; color:#64748b; }
+.risk { border:3px solid; font-weight:bold; }
+.green { background:#dcfce7; border-color:#22c55e; }
+.yellow { background:#fef9c3; border-color:#eab308; }
+.red { background:#fee2e2; border-color:#ef4444; }
+.row { display:flex; gap:10px; flex-wrap:wrap; }
+ul { line-height:1.55; padding-left:22px; }
+.path { background:#f8fafc; border-radius:12px; padding:10px; margin:6px 0; }
+.tabs { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; }
+.tab { background:#e2e8f0; border:0; padding:10px 12px; }
+.tab.active { background:#0f172a; color:white; }
+.warn { background:#fff7ed; border-left:6px solid #f97316; }
+.footer { font-size:12px; color:#64748b; }
+.journal { background:#f8fafc; border-left:5px solid #0f172a; padding:10px; border-radius:10px; margin:8px 0; }
+.time { color:#475569; font-size:12px; }
+.rapport { background:#ffffff; border:2px solid #cbd5e1; }
+.textarea { width:100%; min-height:90px; border:1px solid #cbd5e1; border-radius:12px; padding:10px; font-size:15px; box-sizing:border-box; }
+.input { width:100%; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:12px; padding:10px; font-size:15px; margin:4px 0 10px; }
+.crew { border:1px solid #cbd5e1; border-radius:14px; padding:12px; margin:8px 0; background:#f8fafc; }
+.badge { display:inline-block; padding:4px 8px; border-radius:999px; font-size:12px; font-weight:bold; background:#e2e8f0; margin-right:5px; }
+.status-ready { background:#dbeafe; }
+.status-active { background:#fef9c3; }
+.status-retreat { background:#ffedd5; }
+.status-emergency { background:#fee2e2; color:#991b1b; }
+.safety { border-left:6px solid #ef4444; background:#fff1f2; }
+.callout { border:1px solid #cbd5e1; border-radius:14px; padding:12px; margin:8px 0; background:#f8fafc; }
+.prio-sofort { border-left:7px solid #dc2626; background:#fee2e2; }
+.prio-frueh { border-left:7px solid #f59e0b; background:#fffbeb; }
+.prio-pruefen { border-left:7px solid #2563eb; background:#dbeafe; }
+.pill { display:inline-block; padding:3px 8px; border-radius:999px; background:#e2e8f0; font-size:12px; font-weight:bold; margin-bottom:6px; }
+
+.board { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
+.task { border:1px solid #cbd5e1; border-radius:14px; padding:12px; margin:8px 0; background:#fff; }
+.prio-red { border-left:7px solid #dc2626; background:#fee2e2; }
+.prio-orange { border-left:7px solid #f97316; background:#ffedd5; }
+.prio-yellow { border-left:7px solid #eab308; background:#fef9c3; }
+.prio-green { border-left:7px solid #f97316; background:#dcfce7; }
+.timeline { border-left:4px solid #0f172a; padding-left:12px; margin:10px 0; }
+.timeline-entry { margin:10px 0; padding:8px; background:#f8fafc; border-radius:10px; }
+.danger { border-left:6px solid #b91c1c; background:#fef2f2; padding:10px; border-radius:10px; margin:8px 0; }
+.install { background:#0f172a; color:white; text-align:center; font-weight:bold; }
+
+
+#realMap { height:460px; width:100%; border:2px solid #cbd5e1; border-radius:16px; overflow:hidden; background:#e2e8f0; }
+.map-status { background:#f8fafc; border-left:5px solid #2563eb; padding:10px; border-radius:10px; margin:8px 0; }
+.map-lock { background:#ecfdf5; border-left:5px solid #f97316; padding:10px; border-radius:10px; margin:8px 0; }
+.area-mode { background:#eef2ff; border-left:5px solid #7c3aed; padding:10px; border-radius:10px; margin:8px 0; }
+.map-warn { background:#fff7ed; border-left:5px solid #f97316; padding:10px; border-radius:10px; margin:8px 0; }
+.leaflet-marker-label { background:#0f172a; color:white; border-radius:8px; padding:4px 7px; font-size:12px; white-space:nowrap; }
+.map-icon { width:30px; height:30px; border-radius:999px; display:flex; align-items:center; justify-content:center; color:white; font-weight:bold; border:2px solid white; box-shadow:0 2px 8px #0005; }
+.icon-objekt { background:#dc2626; }
+.icon-hydrant { background:#2563eb; }
+.icon-sammelplatz { background:#f97316; }
+.icon-gefahr { background:#f97316; }
+.icon-abschnitt { background:#7c3aed; }
+.icon-trupp { background:#0f172a; }
+.map-tools { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:10px; margin:10px 0; }
+select.input { background:white; }
+.legend { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; }
+.legend span, .legend button { padding:8px 10px; border-radius:999px; font-size:13px; font-weight:bold; color:white; border:2px solid transparent; cursor:pointer; }
+.legend button.selected { border:3px solid #0f172a; box-shadow:0 0 0 3px #fff; }
+.m-objekt { background:#dc2626; }
+.m-hydrant { background:#2563eb; }
+.m-sammelplatz { background:#f97316; }
+.m-gefahr { background:#f97316; }
+.m-abschnitt { background:#7c3aed; }
+.m-trupp { background:#0f172a; }
+
+
+.func-active {
+  background:#f97316 !important;
+  color:#ffffff !important;
+  border-color:#15803d !important;
+  box-shadow:0 0 0 3px #dcfce7 !important;
+}
+.func-warning {
+  background:#f97316 !important;
+  color:#ffffff !important;
+  border-color:#ea580c !important;
+}
+
+
+.quicknav {
+  position: sticky;
+  top: 0;
+  z-index: 9999;
+  background: rgba(238,242,247,0.97);
+  backdrop-filter: blur(8px);
+  padding: 4px 3px;
+  margin: 0 -4px 6px;
+  border-bottom: 1px solid #cbd5e1;
+}
+.quicknav-inner {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 2px 0;
+}
+.quicknav button {
+  width: 100%;
+  white-space: normal;
+  text-align: center;
+  font-size: 11px;
+  line-height: 1.05;
+  padding: 6px 4px;
+  border-radius: 10px;
+  background: #0f172a;
+  color: #fff;
+  border: 0;
+}
+.quicknav button:hover { background:#334155; }
+.anchor-spacer { scroll-margin-top: 100px; }
+
+@media (min-width: 700px) {
+  .quicknav-inner { grid-template-columns: repeat(10, 1fr); }
+  .quicknav button {
+    font-size: 12px;
+    white-space: nowrap;
+    padding: 7px 4px;
+  }
+  .anchor-spacer { scroll-margin-top: 88px; }
+}
+@media (min-width: 700px) {
+  .quicknav-inner { grid-template-columns: repeat(10, 1fr); }
+  .quicknav button { font-size: 14px; white-space: nowrap; }
+  .anchor-spacer { scroll-margin-top: 100px; }
+}
+
+
+.tactical-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:12px;
+}
+.tactical-box {
+  border:1px solid #cbd5e1;
+  border-radius:14px;
+  padding:12px;
+  background:#fff;
+}
+.tactical-box h3 {
+  margin-top:0;
+}
+.checkline {
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin:8px 0;
+}
+.warnbox {
+  border-left:7px solid #dc2626;
+  background:#fef2f2;
+  padding:12px;
+  border-radius:12px;
+  margin:10px 0;
+}
+.okbox {
+  border-left:7px solid #f97316;
+  background:#dcfce7;
+  padding:12px;
+  border-radius:12px;
+  margin:10px 0;
+}
+
+
+.quicknav button.nav-active {
+  border: 3px solid #f97316 !important;
+  box-shadow: 0 0 0 2px #dcfce7 !important;
+  background: #1e293b !important;
+}
+
+
+.as-monitor-box {
+  border:1px solid #cbd5e1;
+  border-radius:14px;
+  padding:12px;
+  margin:8px 0;
+  background:#f8fafc;
+}
+.as-warning {
+  border-left:7px solid #dc2626;
+  background:#fef2f2;
+  padding:10px;
+  border-radius:12px;
+  margin:8px 0;
+}
+.as-ok {
+  border-left:7px solid #f97316;
+  background:#dcfce7;
+  padding:10px;
+  border-radius:12px;
+  margin:8px 0;
+}
+.as-emergency-card {
+  border-left:8px solid #dc2626 !important;
+  background:#fee2e2 !important;
+}
+.as-active-card {
+  border-left:8px solid #f97316 !important;
+}
+.as-back-card {
+  border-left:8px solid #f97316 !important;
+}
+
+
+.as-completed-card {
+  border-left:7px solid #f97316 !important;
+  background:#f0fdf4 !important;
+  opacity:0.92;
+}
+
+
+.warn-yellow {
+  border-left:7px solid #eab308 !important;
+  background:#fef9c3 !important;
+}
+.warn-orange {
+  border-left:7px solid #f97316 !important;
+  background:#ffedd5 !important;
+}
+.warn-red {
+  border-left:7px solid #dc2626 !important;
+  background:#fee2e2 !important;
+}
+.reminder-box {
+  border-left:7px solid #0f172a;
+  background:#f8fafc;
+  padding:10px;
+  border-radius:12px;
+  margin:8px 0;
+}
+
+
+@keyframes asBlinkRed {
+  0% {
+    background:#0f172a;
+    border-color:#dc2626;
+    box-shadow:0 0 0 2px #fecaca;
+  }
+  50% {
+    background:#dc2626;
+    border-color:#991b1b;
+    box-shadow:0 0 0 7px #fee2e2;
+    transform:scale(1.04);
+  }
+  100% {
+    background:#0f172a;
+    border-color:#dc2626;
+    box-shadow:0 0 0 2px #fecaca;
+  }
+}
+.quicknav button.as-alert {
+  animation: asBlinkRed 0.8s infinite !important;
+  color:#ffffff !important;
+  border:3px solid #dc2626 !important;
+}
+.quicknav button.as-alert.nav-active {
+  animation: asBlinkRed 0.8s infinite !important;
+  border:3px solid #dc2626 !important;
+}
+
+
+.as-critical-warning {
+  border-left:9px solid #dc2626;
+  background:#fee2e2;
+  padding:12px;
+  border-radius:12px;
+  margin:8px 0;
+  font-weight:700;
+}
+
+
+.as-emergency-mode {
+  border:4px solid #dc2626;
+  background:#7f1d1d;
+  color:#ffffff;
+  padding:16px;
+  border-radius:18px;
+  margin:12px 0;
+  animation: asEmergencyPulse 1.2s infinite;
+}
+.as-emergency-mode button {
+  background:#ffffff !important;
+  color:#7f1d1d !important;
+  font-weight:700;
+}
+@keyframes asEmergencyPulse {
+  0%,100% { box-shadow:0 0 0 2px #fecaca; }
+  50% { box-shadow:0 0 0 10px #fee2e2; }
+}
+.as-emergency-list {
+  margin-top:10px;
+}
+.as-emergency-list li {
+  margin:6px 0;
+}
+
+
+.saved-incident {
+  border:1px solid #cbd5e1;
+  border-radius:14px;
+  padding:12px;
+  margin:8px 0;
+  background:#ffffff;
+}
+.storage-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:8px;
+}
+
+
+.vehicle-marker{background:#fff;border:3px solid #0f172a;border-radius:50, interactive:false%;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-weight:900;box-shadow:0 2px 8px rgba(0,0,0,.35);}
+.vehicle-marker.p{border-color:#2563eb;color:#2563eb;}
+.vehicle-marker.s{border-color:#f97316;color:#f97316;}
+.vehicle-marker.f{border-color:#dc2626;color:#dc2626;}
+
+.map-draw-hint{background:#fee2e2;border-left:6px solid #dc2626;padding:8px;border-radius:10px;margin:6px 0;}
+
+.vehicle-marker.p{border-color:#2563eb!important;color:#2563eb!important;}
+.vehicle-marker.s{border-color:#f97316!important;color:#f97316!important;}
+.vehicle-marker.f{border-color:#dc2626!important;color:#dc2626!important;}
+
+
+.m-fahrzeug-p{background:#2563eb!important;color:#fff!important;border-color:#2563eb!important;}
+.m-fahrzeug-s{background:#f97316!important;color:#fff!important;border-color:#f97316!important;}
+.m-fahrzeug-f{background:#dc2626!important;color:#fff!important;border-color:#dc2626!important;}
+.btn-pressure-finish{background:#16a34a!important;color:#fff!important;border-color:#16a34a!important;box-shadow:0 0 0 4px #dcfce7!important;}
+.vehicle-marker.p{border-color:#2563eb!important;color:#2563eb!important;}
+.vehicle-marker.s{border-color:#f97316!important;color:#f97316!important;}
+.vehicle-marker.f{border-color:#dc2626!important;color:#dc2626!important;}
+
+
+.quicknav button.nav-active,
+.quicknav button.active,
+.quicknav button[data-active="true"] {
+  border:4px solid #16a34a !important;
+  box-shadow:0 0 0 4px #bbf7d0 !important;
+  background:#ffffff !important;
+  color:#0f172a !important;
+  font-weight:900 !important;
+}
+.quicknav button.nav-active.as-alert {
+  animation: asBlinkRed 0.8s infinite !important;
+  border:4px solid #dc2626 !important;
+  box-shadow:0 0 0 4px #fecaca !important;
+  color:#ffffff !important;
+}
+
+
+.section-anchor {
+  height: 1px;
+  scroll-margin-top: 105px;
+}
+
+@media print { button, .tabs { display:none; } body { background:white; } .card { box-shadow:none; border:1px solid #ddd; } }
+
+.quicknav .quicknav-inner button.nav-active:not(.as-alert),
+.quicknav .quicknav-inner button[data-active="true"]:not(.as-alert) {
+  border: 4px solid #16a34a !important;
+  outline: 3px solid #bbf7d0 !important;
+  box-shadow: 0 0 0 4px #bbf7d0 !important;
+  background: #ffffff !important;
+  color: #0f172a !important;
+  font-weight: 900 !important;
+}
+.quicknav .quicknav-inner button.as-alert.nav-active,
+.quicknav .quicknav-inner button.as-alert[data-active="true"] {
+  border: 4px solid #dc2626 !important;
+  outline: 3px solid #fecaca !important;
+}
+
+
+.m-sammelplatz,
+.icon-sammelplatz {
+  background:#16a34a !important;
+  color:#ffffff !important;
+  border-color:#16a34a !important;
+}
+.vehicle-marker.s {
+  border-color:#eab308!important;
+  color:#eab308!important;
+}
+.m-fahrzeug-s {
+  background:#eab308!important;
+  color:#0f172a!important;
+  border-color:#eab308!important;
+}
+
+
+.pressure-line-label {
+  background:#ffffff !important;
+  color:#dc2626 !important;
+  border:2px solid #dc2626 !important;
+  border-radius:8px !important;
+  padding:3px 7px !important;
+  font-size:12px !important;
+  font-weight:900 !important;
+  box-shadow:0 2px 8px rgba(0,0,0,0.25) !important;
+}
+
+
+.vehicle-map-marker {
+  background:#fff;
+  border-radius:50, interactive:false%;
+  width:46px;
+  height:46px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  font-weight:900;
+  box-shadow:0 2px 8px rgba(0,0,0,.35);
+  line-height:1;
+}
+.vehicle-map-marker .veh-letter {
+  font-size:17px;
+  line-height:17px;
+}
+.vehicle-map-marker .veh-name {
+  font-size:9px;
+  line-height:10px;
+  max-width:40px;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  margin-top:2px;
+}
+
+
+.user-card {
+  border:1px solid #cbd5e1;
+  border-radius:16px;
+  padding:12px;
+  margin:10px 0;
+  background:#ffffff;
+}
+.user-active-box {
+  border-left:7px solid #16a34a;
+  background:#f0fdf4;
+  padding:10px;
+  border-radius:12px;
+  margin:8px 0 12px;
+}
+.user-actions {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin-top:8px;
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>FKS Einsatzentscheidungs-App</h1>
+    <div class="small">Offline-Version 12.12.39 Benutzerwahl bei Start · Entscheidungshilfe für Einsatzleitung · übliche Schweizer Feuerwehrmittel, lokal zu validieren.</div>
+  </div>
+  <div class="card warn">
+    <b>Hinweis:</b> Diese App ersetzt keine Ausbildung, keine FKS-/kantonalen Reglemente, keine Herstellerangaben und keine Verantwortung der Einsatzleitung. Geräte und Ausrüstung müssen zu Korps, Kanton, Ausbildung und Einsatzlage passen.
+  </div>
+  <button id="installBtn" class="install" style="display:none;width:100%;margin:8px 0;">App installieren</button>
+  <div id="app"></div>
+<div id="savedIncidentsBottom"></div>
+<div id="finalFooterBottom"></div>
+</div>
+<script>
+const modules = {"brand": {"title": "🔥 Gebäudebrand", "questions": [["Objektart?", ["EFH / Wohnhaus", "MFH", "Gewerbe", "Industrie", "Tiefgarage", "Sonderobjekt"]], ["Menschen gefährdet?", ["bestätigt", "wahrscheinlich", "unklar", "nein"]], ["Rauch im Fluchtweg / Treppenhaus?", ["ja", "unklar", "nein"]], ["Innenangriff vertretbar?", ["ja", "unklar", "nein"]], ["Wasserversorgung gesichert?", ["ja", "im Aufbau", "nein"]], ["Sondergefahr vorhanden?", ["PV / Strom", "Gas / Explosion", "Einsturz", "Gefahrstoffe", "keine bekannt"]]], "recommendation": {"tactic": "Menschenrettung, Sicherung der Fluchtwege und Brandbekämpfung nach Lage priorisieren. Innenangriff nur bei vertretbarem Risiko, mit Rückzugsweg und Atemschutzüberwachung.", "implementation": ["Erkundung: Brandort, Zugangsweg, Rauchweg, Personenlage, Ausbreitungsrichtung und Rückzugsweg feststellen.", "Befehl an Angriffstrupp: Auftrag, Ziel, Weg, Mittel, Rückmeldung, Rückzugsgrenze klar formulieren.", "Fluchtweg sichern: Treppenhaus/Rettungsweg kontrollieren, verrauchte Bereiche absuchen, Türen kontrolliert öffnen/schliessen.", "Wasserversorgung parallel aufbauen: Tank als Erstangriff, Hydrant/Zubringerleitung nachführen, Reserve einplanen.", "Atemschutzüberwachung sofort aktivieren: Trupp, Zeit, Druck, Auftrag, Standort und Rückmeldung erfassen.", "Sicherungstrupp bereitstellen, sobald Innenangriff läuft oder mehrere AS-Trupps eingesetzt werden.", "Lüftung nur taktisch einsetzen: erst wenn Brandbekämpfung/Angriffsweg und Abluftöffnung kontrolliert sind.", "Bei unklarem Brandraum: Wärmebildkamera nutzen, Türen/Decken/Hohlräume kontrollieren, Nachkontrolle planen.", "Bei PV/Strom: Abstand, Spannungsführung, Abschaltung durch Fachperson prüfen; keine unnötige Beschädigung elektrischer Teile.", "Bei Einsturzzeichen: Innenangriff stoppen/limitieren, Sperrzone, defensive Riegelstellung."], "equipment": ["Pressluftatmer / Atemschutzgerät, Atemschutzüberwachungstafel oder -system", "Wärmebildkamera", "Hohlstrahlrohr / Mehrzweckstrahlrohr, formstabile Schnellangriffsleitung falls vorhanden", "Schlauchmaterial, Verteiler, Sammelstück, Hydrantenschlüssel, Standrohr / Hydrantensatz nach lokalem System", "Rauchschutzvorhang, Lüfter / Überdruckbelüfter, Absperrmaterial", "Rettungsgerät: Fluchthaube, Rettungstuch, Schleifkorbtrage oder Spineboard nach Korpsmaterial", "Leitern, tragbare Leitern, ADL / Hubrettungsfahrzeug falls verfügbar", "Beleuchtung, Funkgeräte, Führungs-/Lagekarte, Markierungsmaterial", "Kleinlöschgeräte: Wasser, Schaum, CO₂/Pulver je nach Stoff und Umgebung"], "call": ["zusätzliche Atemschutztrupps", "ADL / Hubrettungsfahrzeug", "Wasserversorgung / Tanklöschfahrzeug", "Sanität / Polizei", "Führungsunterstützung bei mehreren Abschnitten", "Elektro-/Gasfachperson bei Energiegefahren"], "dont": ["Keine Entwarnung ohne vollständige Kontrolle betroffener Bereiche.", "Keine unkoordinierte Lüftung vor Kontrolle von Brandraum und Abluftweg.", "Kein Innenangriff bei fehlendem Rückzugsweg oder offensichtlicher Einsturzgefahr.", "Keine Alleingänge ohne Funk, Auftrag und Rückmeldung."]}}, "vu": {"title": "🚗 Verkehrsunfall", "questions": [["Fahrzeugtyp?", ["PKW", "LKW", "Motorrad", "Bus", "Bahn / Tram", "EV / Hybrid", "H2 / Gas", "unklar"]], ["Personenlage?", ["eingeklemmt", "eingeschlossen", "verletzt frei", "bewusstlos", "unklar"]], ["Vital bedroht?", ["ja", "unklar", "nein"]], ["Fahrzeug stabil?", ["ja", "unklar", "nein"]], ["Brand / Rauch / Leckage?", ["ja", "unklar", "nein"]]], "recommendation": {"tactic": "Eigenschutz und Verkehrsabsicherung zuerst, dann Patientenbetreuung, Stabilisierung und Rettungsweg in enger Abstimmung mit Rettungsdienst. Sofortrettung nur bei vitaler Bedrohung oder unmittelbarer Gefahr.", "implementation": ["Einsatzstelle absichern: Warnblinker, Verkehrsleitmaterial, Polizei nachfordern, Feuerwehrfahrzeug als Schutzstellung platzieren.", "Erstzugang schaffen: Patient ansprechen, Bewusstsein/Atmung grob beurteilen, Rettungsdienst einbinden.", "Fahrzeug stabilisieren: Keile, Stab-Fast/Stabilisierungssystem, Unterbaumaterial, gegen Rollen/Sinken/Kippen sichern.", "Brandschutz bereitstellen: Löschleitung oder geeigneter Löscher in Bereitschaft, Zündquellen vermeiden.", "Rettungsplan festlegen: Sofortrettung, schnelle Rettung oder patientengerechte Rettung.", "Glasmanagement: Scheiben sichern/entfernen, Patient schützen, Splitterschutz verwenden.", "Airbag-/Gurtstrafferzonen beachten; Innenraum vor Schneiden/Drücken erkunden.", "Öffnung schaffen: Türöffnung, Dachentfernung, Seitenöffnung oder Heckzugang je nach Lage.", "EV/Hybrid/H2: Fahrzeug sichern, Zündung/Ready-Status prüfen, HV-Komponenten nicht schneiden, Rettungskarten nutzen.", "Nach Rettung: Übergabe an RD mit Mechanismus, Zeit, Massnahmen und Risiken."], "equipment": ["Verkehrsleitkegel, Faltsignale, Blitzleuchten, Absperrband", "Unterbaumaterial, Keile, Stab-Fast/Stabilisierungssystem, Spanngurte", "Hydraulisches Rettungsgerät: Schere, Spreizer, Rettungszylinder, Pedalschneider falls vorhanden", "Akku-Rettungsgeräte oder Handwerkzeuge: Halligan, Brecheisen, Säge, Glaskörner, Glasmanagement-Set", "Brandschutz: Schnellangriff, Feuerlöscher, Löschdecke nach Lage", "Patientenschutz: Decken, Kantenschutz, Helm-/Schnittschutzfolie, Augenschutz", "Rettungsplattform, Leiter, Spineboard, Schaufeltrage, Schleifkorbtrage nach lokalem System", "Rettungskarten-App / Herstellerinformationen", "Auffangmaterial / Bindemittel bei Betriebsstoffen"], "call": ["Rettungsdienst / Notarzt", "Polizei für Verkehrsführung", "zusätzliche technische Rettung / Stützpunkt", "Kran / Bergung bei schweren Fahrzeugen", "Fachberatung EV/H2 bei unklarer Energiegefahr"], "dont": ["Nicht schneiden, bevor Airbag-/HV-/Gasrisiken grob beurteilt sind.", "Patient nicht unnötig bewegen, ausser Sofortrettung ist nötig.", "Kein Arbeiten am instabilen Fahrzeug ohne Sicherung.", "Keine Einsatzkräfte ungeschützt im Verkehrsraum arbeiten lassen."]}}, "bma": {"title": "🚨 BMA / automatische Alarmierung", "questions": [["Alarmart?", ["Einzelmelder", "Mehrfachauslösung", "Sprinkler", "Handdruckmelder", "unklar"]], ["Objektart?", ["Wohnbau", "Spital / Pflege", "Schule", "Gewerbe / Industrie", "Sonderobjekt"]], ["Hinweise auf Realbrand?", ["Rauch / Hitze", "Brandgeruch", "unklar", "keine"]], ["Personen gefährdet / Evakuation?", ["ja", "unklar", "nein"]], ["Meldergruppe lokalisierbar?", ["ja", "nein", "unklar"]]], "recommendation": {"tactic": "BMA immer als Realereignis behandeln, bis der betroffene Bereich kontrolliert ist. Keine Rückstellung ohne Ursache und Freigabe durch Einsatzleitung.", "implementation": ["BMA-Zentrale aufsuchen: Meldergruppe, Meldernummer, Bereich, Zeit und Folgemeldungen ablesen.", "Gebäudeverantwortliche / Schlüsselträger beiziehen und Objektpläne nutzen.", "Erkundungstrupp mit Funk, Kleinlöschmittel, Wärmebildkamera und nach Lage Atemschutzbereitschaft entsenden.", "Bei Mehrfachauslösung, Sprinkler oder Rauch: Brandannahme erhöhen und Nachalarmierung prüfen.", "Evakuation/Räumung beurteilen, insbesondere Spital, Pflegeheim, Schule, Hotel, Versammlungsstätte.", "Technische Anlagen beachten: Lüftung, Brandfallsteuerung, Aufzüge, Rauch- und Wärmeabzug.", "Bereich vollständig kontrollieren: betroffener Raum, Nebenräume, Decken/Hohlräume, Lüftung, Schächte.", "Rückstellung erst nach Kontrolle, Ursache und Absprache mit Betreiber."], "equipment": ["Objektplan / Feuerwehrplan / BMA-Laufkarte", "BMA-Schlüssel / Feuerwehrschlüsseldepot nach lokalem System", "Funkgeräte, Handlampe, Wärmebildkamera", "Kleinlöschgerät, Atemschutz in Bereitschaft, Fluchthauben bei Personenobjekten", "Rauchschutzvorhang / Lüfter nur bei bestätigter taktischer Notwendigkeit", "Absperrmaterial für Gefahren-/Räumungsbereich"], "call": ["Gebäudeverantwortliche / Hausdienst / Betreiber", "zusätzliche Kräfte bei Sonderobjekt oder Mehrfachauslösung", "Sanität bei Personenobjekten oder Evakuation", "Polizei bei Räumung/Verkehr/Objektsicherung"], "dont": ["Nicht nur an der BMA-Zentrale quittieren und abrücken.", "Keine Rückstellung ohne Kontrolle der Meldergruppe.", "Keine Aufzüge benutzen, wenn Brand/Rauch nicht ausgeschlossen ist.", "Rauch- oder Brandgeruch nicht als Täuschungsalarm abtun."]}}, "elementar": {"title": "🌊 Elementarereignis", "questions": [["Ereignisart?", ["Hochwasser", "Sturm", "Erdrutsch", "Gebäudeschaden", "Schneelast", "Mehrfachlage"]], ["Menschen akut gefährdet?", ["ja", "unklar", "nein"]], ["Anzahl Schadenplätze?", ["1", "2-3", ">3", "unklar"]], ["Kritische Infrastruktur betroffen?", ["ja", "unklar", "nein"]], ["Lage zunehmend?", ["ja", "unklar", "nein"]]], "recommendation": {"tactic": "Bei mehreren Schadenplätzen nicht in Einzelaktionen verlieren: priorisieren nach Leben, kritischer Infrastruktur, Eskalationspotenzial und erst danach Sachwerten.", "implementation": ["Sofort priorisieren: Menschenrettung, Evakuation, Strom-/Gasgefahren, kritische Infrastruktur.", "Schadenplätze sammeln: Adresse, Gefahr, benötigte Mittel, Dringlichkeit, Rückmeldung.", "Abschnitte bilden, wenn mehrere Teams parallel arbeiten.", "Bei Wasser: Stromgefahr prüfen, nicht in fliessendes Wasser einsteigen, Pumpen nur sinnvoll einsetzen, wenn Abfluss/Entlastung möglich ist.", "Bei Sturm: Gefahrenbereich grosszügig sperren, lose Bauteile/Dächer nur mit Absturzsicherung/Spezialmittel bearbeiten.", "Bei Erdrutsch/Einsturz: Nachrutschung/Nachbruch beachten, Sperrzone, Fachperson Bau/Geologie prüfen.", "Logistik früh planen: Treibstoff, Sandsäcke, Verpflegung, Ablösung, Materialnachschub.", "Lagekarte führen: offene/erledigte Schadenplätze und Prioritäten sichtbar machen."], "equipment": ["Pumpen, Tauchpumpen, Schmutzwasserpumpen, Wassersauger", "Sandsäcke, Wasserschutzsysteme, Folien, Planen, Schaltafeln", "Motorsäge nur durch ausgebildete Personen, Schnittschutz, Seilzug / Greifzug", "Stromerzeuger, Beleuchtung, Kabelrollen mit FI/RCD nach lokalem Standard", "Absperrmaterial, Warnleuchten, Verkehrsleitmaterial", "Absturzsicherung / Sicherungsmaterial nach Ausbildungsstand", "Leitern, Gerüst-/Dachzugang nur lage- und ausbildungsabhängig", "Führungsmittel: Lagekarte, Funk, Auftrags-/Schadenplatzliste"], "call": ["Werkdienste / Elektrizitätswerk / Gas / Wasser", "Polizei für Sperrungen", "Bau-/Statikfachperson bei Gebäudeschäden", "Forstdienst bei grossen Baumschäden", "Zivilschutz / Gemeindeführungsorgan bei Flächenlage"], "dont": ["Keine Einsatzkräfte in ungesichertes fliessendes Wasser schicken.", "Keine Arbeiten unter instabilen Dächern/Bäumen/Fassaden ohne Sperr- und Sicherungskonzept.", "Nicht alle Kräfte am ersten Schadenplatz binden.", "Keine Pumpaktion starten, wenn Wasser sofort wieder nachläuft und kein Schutzziel erreicht wird."]}}, "abc": {"title": "☣️ Gefahrgut / ABC", "questions": [["Stoff bekannt?", ["ja", "teilweise", "nein"]], ["Freisetzung sichtbar / wahrscheinlich?", ["ja", "unklar", "nein"]], ["Personen exponiert / kontaminiert?", ["ja", "unklar", "nein"]], ["Ausbreitung?", ["Luft", "Kanalisation / Gewässer", "Gebäude", "lokal", "unklar"]], ["Spezialkräfte verfügbar / alarmiert?", ["ja", "nein", "unklar"]]], "recommendation": {"tactic": "Unbekannter Stoff = defensiv. Distanz, Windrichtung, Zonenbildung und Fachberatung haben Vorrang. Menschenrettung nur mit vertretbarem Eigenschutz und Dekonkonzept.", "implementation": ["Anfahrt und Aufstellung gegen Wind / mit Wind im Rücken, nicht in Senken oder Ausbreitungsweg.", "Erkundung aus Distanz: UN-Nummer, Gefahrzettel, Transportpapiere, Sicherheitsdatenblatt, Betreiberinformationen.", "Zonen bilden: Hot Zone, Warm Zone mit Dekon, Cold Zone für Führung und Sammelraum.", "Exponierte Personen aus Gefahrenbereich führen, Kontaminationsverschleppung verhindern.", "Dekon vorbereiten: Not-Dekon sofort, strukturierte Dekon nach Lage.", "Zündquellen vermeiden, Kanalisation/Gewässer schützen, Leck nur schliessen wenn Stoff/Risiko/Schutz klar sind.", "Mess- und Fachkräfte früh nachfordern; Rückzugsgrenze klar definieren.", "Dokumentieren: Stoff, Menge, Ausbreitung, Wind, Personen, getroffene Massnahmen."], "equipment": ["Chemikalienschutzanzug / Schutzkleidung nach vorhandener Schutzstufe und Ausbildung", "Atemschutz, Filtergeräte nur bei bekannt geeigneter Lage; sonst umluftunabhängig", "Messgeräte nach Korps-/Stützpunktausrüstung: Ex-Ox, Mehrgasmessgerät, pH-Papier, Prüfröhrchen, Dosis-/Strahlenmessung falls vorhanden", "Absperrmaterial, Markierungsband, Zonenkennzeichnung", "Dekonmaterial: Wasser, Auffangwannen, Bürsten, Planen, Wechselkleidung, Kontaminationssäcke", "Bindemittel, Kanalabdeckungen, Dichtkissen, Leckstopfmaterial nach Ausbildung", "Nachschlagewerke / Gefahrgutdatenbank / Sicherheitsdatenblätter", "Funk, Führungsmittel, Wetter-/Windhilfen"], "call": ["ABC-/Chemiewehrstützpunkt", "Fachberater Chemie / Betreiber / Transporteur", "Sanität mit Kontaminationshinweis", "Polizei für Sperrungen/Evakuation", "Umwelt-/Gewässerschutz / Gemeinde/Kanton"], "dont": ["Keine Stoffprobe oder Naherkundung ohne Schutzkonzept.", "Nicht in Windrichtung oder in Senken aufstellen.", "Kontaminierte Personen/Material nicht in Cold Zone verschleppen.", "Kein Wasser einsetzen, wenn Reaktion/Umweltverschleppung unklar ist."]}}, "special": {"title": "⚡ Speziallagen", "questions": [["Systemtyp?", ["PV", "Batteriespeicher", "EV", "H2 / Gas", "Tunnel / Tiefgarage", "unklar"]], ["Zustand?", ["Brand", "Erwärmung", "Gasung", "Leckage", "unklar"]], ["Menschen betroffen?", ["ja", "unklar", "nein"]], ["Ort der Lage?", ["Freiluft", "Gebäude", "Tiefgarage / Tunnel", "unklar"]], ["Energiezustand bekannt?", ["ja", "nein", "unklar"]]], "recommendation": {"tactic": "Energiezustand und Dynamik klären. Bei Batterie-/Hochvolt-/Gaslagen Distanz, Kühlung/Umgebungsschutz, Messung und Langzeitüberwachung priorisieren.", "implementation": ["System identifizieren: PV, EV, Speicher, H2/Gas, Ladeinfrastruktur, Hersteller/Betreiberinformationen.", "Sicherheitsbereich festlegen: Rauch, Gasung, Druckentlastung, Trümmerwurf, Hochvolt-/Brandbereich beachten.", "Personenrettung nur mit Eigenschutz und klarer Rückzugsgrenze.", "PV: Anlage als spannungsführend betrachten, auch bei Abschaltung Restspannung möglich; Leitungswege meiden.", "Batteriespeicher/EV: Temperatur, Gasung, Knall-/Zischgeräusche, Re-Ignition beachten; Umgebung kühlen, Monitoring planen.", "Tiefgarage/Tunnel: Rauchausbreitung und Rückzugsweg besonders kritisch; Belüftung nur koordiniert.", "H2/Gas: Zündquellen vermeiden, Messung/Fachkräfte, grosszügige Sperrung.", "Nach Brand: Quarantäne-/Abstellfläche, Langzeitkontrolle und Übergabehinweise organisieren."], "equipment": ["Wärmebildkamera / Temperaturmessgerät", "Mehrgasmessgerät / Ex-Ox falls verfügbar", "Atemschutz, Löschleitung, Hohlstrahlrohr", "Absperrmaterial, Sicherheitsradius-Markierung", "Lüfter nur kontrolliert und lageabhängig", "Rettungskarten / Herstellerinformationen / Betreiberkontakt", "Wasserabgabe für Kühlung, Auffang-/Umweltschutzmaterial nach Lage", "Führungsmittel für Langzeitüberwachung / Übergabeprotokoll"], "call": ["Fachberater Energie / Betreiber / Elektriker", "Stützpunkt mit Mess-/Spezialmitteln", "Abschlepp-/Bergungsunternehmen mit EV-Kompetenz", "Polizei für Sperrung/Abstellfläche", "Umweltstelle bei kontaminiertem Löschwasser"], "dont": ["HV-Komponenten, orange Leitungen oder Batteriestrukturen nicht schneiden.", "Keine Annahme 'stromlos', nur weil abgeschaltet wurde.", "Keine unkontrollierte Belüftung in Tiefgarage/Tunnel.", "Nach scheinbarem Löscherfolg Re-Ignition nicht unterschätzen."]}}, "major": {"title": "🗺️ Grossereignis-Führung", "questions": [["Anzahl Schadenplätze?", ["1", "2-3", ">3", "flächig"]], ["Direkte Führbarkeit gegeben?", ["ja", "knapp", "nein"]], ["Ressourcenreserve?", ["ausreichend", "knapp", "keine", "unklar"]], ["Partnerorganisationen beteiligt?", ["ja", "nein", "unklar"]], ["Einsatzdauer erwartet?", ["<30 min", ">30 min", ">2 h", "unklar"]]], "recommendation": {"tactic": "Wenn direkte Führung nicht mehr sicher möglich ist: sofort Abschnittsführung, Führungsunterstützung, Lagekarte und Rückmelderhythmus etablieren.", "implementation": ["Führungsstufe festlegen: Direktführung, erweiterte EL, Abschnittsführung, Führungsstab.", "Abschnitte nach Raum, Aufgabe oder Gefahr bilden: z.B. Rettung, Brand, Wasser, Verkehr, Logistik.", "Prioritäten schriftlich/visuell festhalten: Leben, kritische Infrastruktur, Eskalationspotenzial, Sachwerte.", "Rückmelderhythmus definieren: alle 5–15 Minuten Lage/Kräfte/Risiken/Bedarf.", "Lagekarte führen: Abschnitte, Kräfte, Gefahren, Sperrungen, offene Aufträge.", "Kommunikationsstruktur festlegen: Funkkanäle, Ansprechpartner, Meldewege.", "Reserve und Ablösung planen: Personal, Atemschutz, Logistik, Verpflegung, Treibstoff.", "Schnittstellen koordinieren: Polizei, Sanität, Behörden, Werkdienste, Medien."], "equipment": ["Einsatzleitfahrzeug / Führungsstand / geschützter Führungsraum", "Lagekarte, Whiteboard, Marker, Magnete, Abschnittskarten", "Funkgeräte, Ersatzakkus, Ladegeräte, Mobiltelefone, ggf. separate Kanäle", "Auftragsblätter, Schadenplatzlisten, Journal / Einsatzprotokoll", "Abschnittswesten / Funktionskennzeichnung", "Beleuchtung, Wetterschutz, Stromversorgung", "Kräfteübersicht / Ressourcenliste / Ablöseplan"], "call": ["Führungsunterstützung / Führungsstaffel", "Gemeindeführungsorgan / regionaler oder kantonaler Stab nach Lage", "zusätzliche Feuerwehren / Stützpunkte", "Zivilschutz / Werkdienste / technische Betriebe", "Medien-/Kommunikationsverantwortliche"], "dont": ["Nicht versuchen, alle Details alleine zu führen.", "Keine Abschnittsbildung hinauszögern, wenn Rückmeldungen ausbleiben.", "Keine Kräfte ohne klare Aufgabe in die Lage schicken.", "Keine Reserven vollständig aufbrauchen."]}}};
+let currentModule = null;
+let step = 0;
+let answers = [];
+let activeTab = "implementation";
+let journal = [];
+let incidentStart = null;
+let freeNote = "";
+let crews = [];
+let asMonitor = "EL";
+let asTimerInterval = null;
+let reminderInterval = null;
+let lastSituationReviewISO = null;
+let lastReinforcementCheckISO = null;
+let sections = [];
+let tasks = [];
+let tacticalState = {
+  asTrupp:false,
+  sicherungstrupp:false,
+  wasser:false,
+  adl:false,
+  rv:false,
+  abc:false,
+  dekon:false,
+  fuehrung:false,
+  rd:false,
+  polizei:false,
+  mannschaft:"unbekannt"
+};
+let timeline = [];
+let mapMarkers = [];
+let nextMarkerType = "objekt";
+let nextMarkerLabel = "";
+let leafletMap = null;
+let leafletLayer = null;
+let currentGps = null;
+let savedMapCenter = null;
+let savedMapZoom = null;
+let mapViewLocked = false;
+let mapAreas = [];
+let pressureLines = [];
+let pressureDrawMode = false;
+let currentPressureLine = null;
+let livePressurePolyline = null;
+let areaMode = false;
+let areaStart = null;
+let movingMarkerId = null;
+let editingAreaId = null;
+let areaShape = 'rectangle';
+let gpsWatchId = null;
+let gpsSamples = [];
+let gpsAccuracy = null;
+const app = document.getElementById("app");
+
+function esc(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+function nowTime() { return new Date().toLocaleString("de-CH", { hour12:false }); }
+function addJournal(type, text) { 
+  const t = nowTime();
+  journal.push({ time: t, type:type, text:text });
+  timeline.push({ time:t, text:type + ": " + text });
+}
+function saveFreeNote(value) { freeNote = value; }
+
+
+const USER_STORAGE_KEY = "fks_el_users_v1";
+const ACTIVE_USER_KEY = "fks_el_active_user_v1";
+
+function getSavedUsers() {
+  try {
+    return JSON.parse(localStorage.getItem(USER_STORAGE_KEY) || "[]");
+  } catch (e) {
+    return [];
+  }
+}
+
+function setSavedUsers(users) {
+  localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(users));
+}
+
+function formatUser(u) {
+  if (!u) return "";
+  return [u.rank, u.name].filter(Boolean).join(" ") + (u.firewehr ? " / " + u.firewehr : "");
+}
+
+function saveActiveUser(u) {
+  activeUser = u;
+  userConfirmedThisSession = true;
+  localStorage.setItem(ACTIVE_USER_KEY, JSON.stringify(u));
+}
+
+function getActiveUserFromStorage() {
+  try {
+    return JSON.parse(localStorage.getItem(ACTIVE_USER_KEY) || "null");
+  } catch (e) {
+    return null;
+  }
+}
+
+
+function continueAfterUserSelection() {
+  if (!currentModule) {
+    renderMainStartScreen();
+  } else {
+    renderResult();
+  }
+}
+
+function selectUser(id) {
+  const users = getSavedUsers();
+  const u = users.find(x => String(x.id) === String(id));
+  if (!u) return;
+  saveActiveUser(u);
+  addJournal("Benutzer ausgewählt", formatUser(u));
+  continueAfterUserSelection();
+}
+
+function addUser() {
+  const rank = prompt("Grad / Rang:", "");
+  if (rank === null) return;
+  const name = prompt("Name:", "");
+  if (name === null) return;
+  if (!name.trim()) {
+    alert("Name ist Pflicht.");
+    return;
+  }
+  const feuerwehr = prompt("Feuerwehr / Einheit:", "");
+  if (feuerwehr === null) return;
+
+  const users = getSavedUsers();
+  const u = {
+    id: Date.now(),
+    rank: rank.trim(),
+    name: name.trim(),
+    feuerwehr: feuerwehr.trim()
+  };
+  users.unshift(u);
+  setSavedUsers(users);
+  saveActiveUser(u);
+  addJournal("Benutzer erfasst", formatUser(u));
+  continueAfterUserSelection();
+}
+
+function editUser(id) {
+  const users = getSavedUsers();
+  const idx = users.findIndex(x => String(x.id) === String(id));
+  if (idx < 0) return;
+
+  const old = users[idx];
+  const rank = prompt("Grad / Rang:", old.rank || "");
+  if (rank === null) return;
+  const name = prompt("Name:", old.name || "");
+  if (name === null) return;
+  if (!name.trim()) {
+    alert("Name ist Pflicht.");
+    return;
+  }
+  const feuerwehr = prompt("Feuerwehr / Einheit:", old.feuerwehr || "");
+  if (feuerwehr === null) return;
+
+  users[idx] = {
+    id: old.id,
+    rank: rank.trim(),
+    name: name.trim(),
+    feuerwehr: feuerwehr.trim()
+  };
+  setSavedUsers(users);
+
+  if (activeUser && String(activeUser.id) === String(id)) {
+    saveActiveUser(users[idx]);
+  }
+
+  addJournal("Benutzer bearbeitet", formatUser(users[idx]));
+  renderResult();
+}
+
+function deleteUser(id) {
+  const users = getSavedUsers();
+  const u = users.find(x => String(x.id) === String(id));
+  if (!u) return;
+  if (!confirm("Benutzer wirklich löschen?\\n\\n" + formatUser(u))) return;
+
+  setSavedUsers(users.filter(x => String(x.id) !== String(id)));
+
+  if (activeUser && String(activeUser.id) === String(id)) {
+    activeUser = null;
+    localStorage.removeItem(ACTIVE_USER_KEY);
+  }
+
+  renderResult();
+}
+
+function changeActiveUser() {
+  activeUser = null;
+  userConfirmedThisSession = false;
+  localStorage.removeItem(ACTIVE_USER_KEY);
+  app.innerHTML = renderUserStart();
+}
+
+function renderUserStart() {
+  const users = getSavedUsers();
+  const last = getActiveUserFromStorage();
+
+  return '<div class="card">' +
+    '<h1>FKS Einsatzentscheidungs-App</h1>' +
+    '<p class="small">Offline-Version 12.12.39 Benutzerwahl bei Start · Einsatzleitung</p>' +
+    '</div>' +
+    '<div class="card">' +
+    '<h2>Benutzer / Einsatzleiter wählen</h2>' +
+    '<p class="small">Bitte zuerst den Benutzer erfassen oder auswählen. Diese Angaben werden lokal auf diesem Gerät gespeichert und im Journal dokumentiert.</p>' +
+    (last ? '<div class="user-active-box"><b>Zuletzt verwendet – bitte bestätigen:</b><br>' + esc(formatUser(last)) + '<br><button onclick="selectUser(' + last.id + ')">Diesen Benutzer verwenden</button></div>' : '') +
+    '<button onclick="addUser()">Neuen Benutzer erfassen</button>' +
+    (users.length ? '<h3>Gespeicherte Benutzer</h3>' + users.map(u =>
+      '<div class="user-card">' +
+        '<b>' + esc([u.rank, u.name].filter(Boolean).join(" ")) + '</b><br>' +
+        '<span class="small">' + esc(u.firewehr || "") + '</span>' +
+        '<div class="user-actions">' +
+          '<button onclick="selectUser(' + u.id + ')">Auswählen</button>' +
+          '<button onclick="editUser(' + u.id + ')">Bearbeiten</button>' +
+          '<button onclick="deleteUser(' + u.id + ')">Löschen</button>' +
+        '</div>' +
+      '</div>'
+    ).join("") : '<p class="small">Noch keine Benutzer gespeichert.</p>') +
+    '</div>';
+}
+
+function renderActiveUserBox() {
+  if (!activeUser) return "";
+  return '<div class="user-active-box"><b>Aktiver Benutzer:</b> ' + esc(formatUser(activeUser)) +
+    '<br><button onclick="changeActiveUser()">Benutzer wechseln</button></div>';
+}
+
+
+function renderMainStartScreen() {
+  if (!activeUser) {
+    activeUser = getActiveUserFromStorage();
+  }
+  if (!activeUser) {
+    app.innerHTML = renderUserStart();
+    return;
+  }
+
+  const confirmed = confirm("Neuen Einsatz starten? Alle aktuellen Einsatzdaten, Marker, Journal- und Mittelangaben werden zurückgesetzt.");
+  if (!confirmed) return;
+
+  if (currentModule || (journal && journal.length) || (mapMarkers && mapMarkers.length) || (mapAreas && mapAreas.length) || (crews && crews.length)) {
+    const saveFirst = confirm("Aktuellen Einsatz vor dem Zurücksetzen speichern?");
+    if (saveFirst) {
+      saveCurrentIncident(false);
+    }
+  }
+  currentModule = null; step = 0; answers = []; activeTab = "implementation";
+  journal = []; incidentStart = null; freeNote = ""; crews = []; sections = []; tasks = []; timeline = []; mapMarkers = []; nextMarkerType = "objekt"; nextMarkerLabel = ""; leafletMap = null; leafletLayer = null; currentGps = null; savedMapCenter = null; savedMapZoom = null; mapViewLocked = false; mapAreas = []; areaMode = false; areaStart = null; movingMarkerId = null; editingAreaId = null; areaShape = 'rectangle'; resetPressureLines(); resetTacticalState(); asMonitor = 'EL'; if (asTimerInterval) { clearInterval(asTimerInterval); asTimerInterval = null; } lastSituationReviewISO = new Date().toISOString(); lastReinforcementCheckISO = new Date().toISOString();
+  app.innerHTML = '<div class="card"><h2>Einsatzart wählen</h2><div class="grid">' +
+    Object.keys(modules).map(k => '<button onclick="choose(\'' + k + '\')">' + esc(modules[k].title) + '</button>').join("") +
+    '</div></div>';
+}
+
+function start() {
+  // Beim echten App-/Seitenstart immer zuerst Benutzerwahl anzeigen.
+  // Der letzte Benutzer wird nur vorgeschlagen, aber nicht automatisch übernommen.
+  if (!userConfirmedThisSession || !activeUser) {
+    app.innerHTML = renderUserStart();
+    return;
+  }
+
+  renderMainStartScreen();
+}
+
+
+function choose(key) {
+  currentModule = key; step = 0; answers = []; activeTab = "implementation";
+  incidentStart = nowTime();
+  if (activeUser) addJournal("App gestartet durch", formatUser(activeUser)); journal = []; freeNote = ""; crews = []; sections = []; tasks = []; timeline = []; mapMarkers = []; nextMarkerType = "objekt"; nextMarkerLabel = ""; leafletMap = null; leafletLayer = null; currentGps = null; savedMapCenter = null; savedMapZoom = null; mapViewLocked = false; mapAreas = []; areaMode = false; areaStart = null; movingMarkerId = null; editingAreaId = null; areaShape = 'rectangle'; resetPressureLines(); resetTacticalState(); asMonitor = 'EL'; if (asTimerInterval) { clearInterval(asTimerInterval); asTimerInterval = null; } lastSituationReviewISO = new Date().toISOString(); lastReinforcementCheckISO = new Date().toISOString();
+  addJournal("Einsatz gestartet", modules[key].title);
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const mod = modules[currentModule];
+  if (step >= mod.questions.length) return renderResult();
+  const q = mod.questions[step];
+  app.innerHTML =
+    '<div class="card"><h2>' + esc(mod.title) + '</h2>' +
+    '<div class="small">Frage ' + (step + 1) + ' von ' + mod.questions.length + '</div>' +
+    '<h2>' + esc(q[0]) + '</h2><div class="grid">' +
+    q[1].map((opt, i) => '<button class="primary" onclick="answer(' + i + ')">' + esc(opt) + '</button>').join("") +
+    '</div><br><div class="row"><button onclick="back()">Zurück</button><button onclick="start()">Neu starten</button></div></div>';
+}
+
+function answer(index) {
+  const mod = modules[currentModule];
+  const q = mod.questions[step];
+  const value = q[1][index];
+  answers.push({ question:q[0], value:value });
+  addJournal("Entscheidung", q[0] + " → " + value);
+  step++;
+  renderQuestion();
+}
+
+function back() {
+  if (step === 0) return start();
+  const removed = answers.pop();
+  if (removed) addJournal("Korrektur", removed.question + " → " + removed.value + " zurückgenommen");
+  step--;
+  renderQuestion();
+}
+
+function score() {
+  let s = 0;
+  for (const a of answers) {
+    const v = a.value;
+    if (["bestätigt","wahrscheinlich","ja","eingeklemmt","bewusstlos","Rauch / Hitze",">3","flächig","nein","Brand","Gasung","Tiefgarage / Tunnel","Gas / Explosion","Einsturz","Gefahrstoffe","PV / Strom","EV / Hybrid","H2 / Gas","Mehrfachlage","Sprinkler","Handdruckmelder"].includes(v)) s += 2;
+    if (["unklar","teilweise","im Aufbau","knapp","keine","Mehrfachauslösung","Sonderobjekt"].includes(v)) s += 1;
+  }
+  return s;
+}
+function riskClass(s) {
+  if (s >= 9) return ["red", "ROT – kritisch / sofort eskalieren"];
+  if (s >= 5) return ["yellow", "GELB – erhöht / eng führen"];
+  return ["green", "GRÜN – kontrollierbar / Standardverfahren"];
+}
+function setTab(tab) { activeTab = tab; renderResult(); }
+function list(items) { return '<ul>' + items.map(x => '<li>' + esc(x) + '</li>').join("") + '</ul>'; }
+function renderDetail(rec) {
+  if (activeTab === "implementation") return "<h3>Konkrete Umsetzung</h3>" + list(rec.implementation);
+  if (activeTab === "equipment") return "<h3>Hilfsmittel / Geräte / Ausrüstung</h3>" + list(rec.equipment);
+  if (activeTab === "call") return "<h3>Nachfordern / Einbinden</h3>" + list(rec.call);
+  return "<h3>Nicht tun / Abbruchgrenzen</h3>" + list(rec.dont);
+}
+
+function addCrew() {
+  const name = document.getElementById("crewName").value.trim();
+  const task = document.getElementById("crewTask").value.trim();
+  const pressure = normalizeBar(document.getElementById("crewPressure").value.trim());
+  if (!name) { alert("Bitte Truppname eingeben, z.B. AS1"); return; }
+  crews.push({ id:Date.now(), name:name, task:task || "-", pressure:pressure || "-", status:"bereit", created:nowTime(), updated:nowTime() });
+  addJournal("Trupp erfasst", name + " / Auftrag: " + (task || "-") + " / Druck: " + (pressure || "-"));
+  renderResult();
+}
+function setCrewStatus(id, status) {
+  const c = crews.find(x => x.id === id);
+  if (!c) return;
+
+  if (isASTeam(c) && status === "im Einsatz") {
+    const current = String(c.pressure || "").trim();
+    const value = askBar("Anfangsdruck bei Einsatzbeginn erfassen", current, true);
+    if (value === null || value === false) return;
+    c.pressure = value;
+    if (!c.entryTimeISO || c.status !== "im Einsatz") {
+      c.entryTimeISO = new Date().toISOString();
+      c.created = nowTime();
+    }
+    addJournal("AS-Anfangsdruck", (c.name || "AS-Trupp") + " / Anfangsdruck: " + formatBar(c.pressure));
+  }
+
+  if (isASTeam(c) && status === "zurück") {
+    completeASTeam(id);
+    return;
+  }
+
+  c.status = status;
+  c.updated = nowTime();
+
+  if (status === "Notfall" && isASTeam(c)) {
+    addJournal("AS-NOTFALL", (c.name || "AS-Trupp") + " / " + (c.task || c.note || "-"));
+  } else {
+    addJournal("Truppstatus", (c.name || "Trupp") + " → " + status);
+  }
+  renderResult();
+}
+function removeCrew(id) {
+  const crew = crews.find(c => c.id === id);
+  crews = crews.filter(c => c.id !== id);
+  if (crew) addJournal("Trupp entfernt", crew.name);
+  renderResult();
+}
+function addSection() {
+  const name = document.getElementById("sectionName").value.trim();
+  const lead = document.getElementById("sectionLead").value.trim();
+  if (!name) { alert("Bitte Abschnitt eingeben, z.B. Brand / Rettung / Wasser"); return; }
+  sections.push({ id:Date.now(), name:name, lead:lead || "-", created:nowTime() });
+  addJournal("Abschnitt gebildet", name + " / Verantwortlich: " + (lead || "-"));
+  renderResult();
+}
+function removeSection(id) {
+  const sec = sections.find(s => s.id === id);
+  sections = sections.filter(s => s.id !== id);
+  if (sec) addJournal("Abschnitt entfernt", sec.name);
+  renderResult();
+}
+function statusClass(status) {
+  if (status === "bereit") return "status-ready";
+  if (status === "im Einsatz") return "status-active";
+  if (status === "Rückzug") return "status-retreat";
+  if (status === "Notfall") return "status-emergency";
+  return "";
+}
+function safetyWarnings() {
+  const warnings = [];
+  const activeAS = crews.filter(c => c.status === "im Einsatz").length;
+  const ready = crews.filter(c => c.status === "bereit").length;
+  const emergency = crews.filter(c => c.status === "Notfall").length;
+  const retreat = crews.filter(c => c.status === "Rückzug").length;
+  if (currentModule === "brand" && activeAS > 0 && ready === 0) warnings.push("Atemschutzeinsatz erkannt: Kein Trupp mit Status 'bereit' als Reserve/Sicherungstrupp erfasst.");
+  if (activeAS >= 3) warnings.push("Mehrere Trupps im Einsatz: Führungsunterstützung, Atemschutzsammelplatz und klare Rückmeldelinie prüfen.");
+  if (emergency > 0) warnings.push("TRUPPNOTFALL: Sofort Rettungstrupp, Rückmeldung, Abschnittsleiter und Sanität koordinieren.");
+  if (retreat > 0) warnings.push("Mindestens ein Trupp im Rückzug: Rückzugsweg, Vollzähligkeit und Folgeauftrag prüfen.");
+  if (sections.length >= 3) warnings.push("Mehrere Abschnitte aktiv: Führungsrhythmus und Lagekarte konsequent führen.");
+  return warnings;
+}
+
+function hasAnswer(questionPart, value) {
+  return answers.some(a => a.question.indexOf(questionPart) >= 0 && a.value === value);
+}
+function hasAnyValue(values) {
+  return answers.some(a => values.includes(a.value));
+}
+function hasQuestionValue(questionPart, values) {
+  return answers.some(a => a.question.indexOf(questionPart) >= 0 && values.includes(a.value));
+}
+function addRec(list, prio, what, why, action) {
+  if (!list.some(x => x.what === what && x.prio === prio)) list.push({ prio:prio, what:what, why:why, action:action });
+}
+function priorityClass(prio) {
+  if (prio === "SOFORT") return "prio-sofort";
+  if (prio === "FRÜH") return "prio-frueh";
+  return "prio-pruefen";
+}
+function priorityRank(prio) {
+  if (prio === "SOFORT") return 1;
+  if (prio === "FRÜH") return 2;
+  return 3;
+}
+function autoCallRecommendations() {
+  const list = [];
+  const vals = answers.map(a => a.value);
+
+  if (currentModule === "brand") {
+    if (hasQuestionValue("Menschen gefährdet", ["bestätigt","wahrscheinlich"])) {
+      addRec(list, "SOFORT", "Sanität / Rettungsdienst", "Menschenrettung oder Rauchgasexposition möglich.", "RD früh anfahren lassen, Sammel-/Übergabepunkt definieren.");
+      addRec(list, "FRÜH", "Zusätzliche Atemschutztrupps", "Menschenrettung bindet schnell mehrere Trupps.", "Reserve/Sicherungstrupp und Ablösung sicherstellen.");
+    }
+    if (hasAnswer("Rauch im Fluchtweg", "ja")) {
+      addRec(list, "SOFORT", "Zusätzliche Atemschutztrupps", "Rauch im Fluchtweg/Treppenhaus erhöht Rettungs- und Suchaufwand.", "Mindestens Rettung/Suche, Sicherung und Brandbekämpfung trennen.");
+      addRec(list, "FRÜH", "ADL / Hubrettungsfahrzeug", "Fluchtwege können unbrauchbar sein.", "Aussenrettung und Anleiterbereitschaft prüfen.");
+    }
+    if (hasQuestionValue("Innenangriff vertretbar", ["unklar","nein"])) {
+      addRec(list, "SOFORT", "Führungsunterstützung / erfahrener EL", "Taktikwechsel oder defensives Vorgehen möglich.", "Abschnittsbildung und Rückzugsgrenzen festlegen.");
+    }
+    if (hasQuestionValue("Wasserversorgung", ["im Aufbau","nein"])) {
+      addRec(list, "FRÜH", "Wasserversorgung / weiteres TLF", "Erstangriff kann ohne gesicherte Versorgung abbrechen.", "Zubringerleitung, Tankpendel oder weiteres Tanklöschfahrzeug organisieren.");
+    }
+    if (hasQuestionValue("Sondergefahr", ["PV / Strom"])) {
+      addRec(list, "FRÜH", "Elektrofachperson / Betreiber", "Spannungsführende Teile können weiter gefährlich sein.", "Abschaltung, Leitungswege und sichere Bereiche klären.");
+    }
+    if (hasQuestionValue("Sondergefahr", ["Gas / Explosion"])) {
+      addRec(list, "SOFORT", "Gaswerk / Energieversorger", "Explosionsgefahr oder Gasfreisetzung möglich.", "Absperren, Messen, Zündquellen vermeiden, Gasversorgung sperren lassen.");
+    }
+    if (hasQuestionValue("Sondergefahr", ["Einsturz"])) {
+      addRec(list, "SOFORT", "Baufachperson / Statiker", "Strukturversagen möglich.", "Sperrzone, Rückzugsgrenze und defensive Taktik prüfen.");
+    }
+  }
+
+  if (currentModule === "vu") {
+    if (hasQuestionValue("Personenlage", ["eingeklemmt","bewusstlos"]) || hasAnswer("Vital bedroht", "ja")) {
+      addRec(list, "SOFORT", "Rettungsdienst / Notarzt", "Schwere Verletzung oder vitale Bedrohung möglich.", "Patientenpriorität, Rettungsmodus und Übergabe festlegen.");
+      addRec(list, "FRÜH", "Stützpunkt technische Rettung", "Technische Rettung kann material- und personalintensiv werden.", "Hydraulik, Stabilisierung und Rettungsplattform vorbereiten.");
+    }
+    if (hasQuestionValue("Fahrzeugtyp", ["LKW","Bus","Bahn / Tram"])) {
+      addRec(list, "SOFORT", "Spezialmittel schwere Rettung", "Schwere Fahrzeuge/ÖV benötigen oft Spezialgerät und mehr Personal.", "Bergung, Kran, Betreiber oder Bahndienst prüfen.");
+    }
+    if (hasQuestionValue("Fahrzeugtyp", ["EV / Hybrid","H2 / Gas"]) || hasQuestionValue("Antrieb", ["EV / Hybrid","H2 / Gas"])) {
+      addRec(list, "FRÜH", "Fachinfo EV/H2 / Rettungskarte", "Alternative Antriebe haben besondere Energie-/Gasrisiken.", "Rettungskarte, Abschaltung, Messung und Quarantänefläche prüfen.");
+    }
+    if (hasAnswer("Fahrzeug stabil", "nein") || hasAnswer("Fahrzeug stabil", "unklar")) {
+      addRec(list, "SOFORT", "Zusätzliche Sicherungs-/Stabilisierungsmittel", "Arbeiten am instabilen Fahrzeug sind hochriskant.", "Unterbau, Stützen, Seilzug/Kran und Arbeitszonen definieren.");
+    }
+    if (hasQuestionValue("Brand / Rauch", ["ja","unklar"])) {
+      addRec(list, "SOFORT", "Brandschutz / Löschmittelreserve", "Brand oder Leckage kann Rettung gefährden.", "Löschleitung bereit, Ausbreitung und Betriebsstoffe kontrollieren.");
+    }
+    addRec(list, "FRÜH", "Polizei / Verkehrsführung", "Einsatzkräfte arbeiten im Verkehrsraum.", "Sperrung, Umleitung und Anfahrt Rettungsmittel sicherstellen.");
+  }
+
+  if (currentModule === "bma") {
+    if (hasQuestionValue("Alarmart", ["Mehrfachauslösung","Sprinkler","Handdruckmelder"]) || hasQuestionValue("Hinweise", ["Rauch / Hitze","Brandgeruch"])) {
+      addRec(list, "SOFORT", "Brandverstärkung / zusätzliche Kräfte", "Mehrfachauslösung oder Realbrandhinweise sprechen gegen Bagatelle.", "Brandannahme erhöhen, AS und Wasserversorgung vorbereiten.");
+    }
+    if (hasQuestionValue("Objektart", ["Spital / Pflege","Schule","Sonderobjekt"]) || hasQuestionValue("Personen gefährdet", ["ja","unklar"])) {
+      addRec(list, "FRÜH", "Sanität / Evakuationsunterstützung", "Viele oder eingeschränkt mobile Personen möglich.", "Räumungs-/Evakuationsabschnitt prüfen.");
+      addRec(list, "FRÜH", "Polizei", "Räumung, Verkehrslenkung oder Objektsicherung kann nötig werden.", "Zufahrt, Sammelplatz und Absperrung koordinieren.");
+    }
+    addRec(list, "PRÜFEN", "Gebäudeverantwortliche / Hausdienst", "Objektkenntnis ist entscheidend.", "BMA-Laufkarten, Schlüssel, Technikräume und Brandfallsteuerung klären.");
+  }
+
+  if (currentModule === "elementar") {
+    if (hasQuestionValue("Menschen akut", ["ja","unklar"])) {
+      addRec(list, "SOFORT", "Zusätzliche Rettungskräfte / Spezialrettung", "Menschen können eingeschlossen oder gefährdet sein.", "Evakuation, Rettungswege und Eigenschutz priorisieren.");
+      addRec(list, "SOFORT", "Sanität", "Verletzte/unterkühlte Personen möglich.", "Patientensammelstelle und Übergabe vorbereiten.");
+    }
+    if (hasQuestionValue("Anzahl Schadenplätze", [">3","unklar"]) || hasQuestionValue("Ereignisart", ["Mehrfachlage"])) {
+      addRec(list, "SOFORT", "Führungsunterstützung / Lageführung", "Mehrere Schadenplätze sind nicht mehr sauber direkt führbar.", "Lagekarte, Prioritätenliste und Abschnitte bilden.");
+      addRec(list, "FRÜH", "Zivilschutz / Gemeindeführungsorgan", "Flächenlagen benötigen Logistik, Personal und längerfristige Koordination.", "Ablösung, Materialnachschub und Bevölkerungsschutz prüfen.");
+    }
+    if (hasQuestionValue("Kritische Infrastruktur", ["ja","unklar"])) {
+      addRec(list, "FRÜH", "Werkdienste / Energie / Wasser / Gas", "Infrastruktur kann Folgeschäden verursachen.", "Sperrungen, Abschaltungen und Wiederherstellung koordinieren.");
+    }
+    if (hasQuestionValue("Ereignisart", ["Erdrutsch","Gebäudeschaden","Schneelast"])) {
+      addRec(list, "FRÜH", "Baufachperson / Statik / Geologie", "Nachbruch, Nachrutschung oder Tragwerksversagen möglich.", "Sperrzone und Betretungsverbot prüfen.");
+    }
+  }
+
+  if (currentModule === "abc") {
+    if (hasQuestionValue("Stoff bekannt", ["nein","teilweise"]) || hasQuestionValue("Freisetzung", ["ja","unklar"])) {
+      addRec(list, "SOFORT", "ABC-/Chemiewehrstützpunkt", "Stoff, Ausbreitung oder Schutzstufe sind nicht gesichert.", "Hot/Warm/Cold-Zone und Mess-/Dekonkonzept aufbauen.");
+    }
+    if (hasQuestionValue("Personen exponiert", ["ja","unklar"])) {
+      addRec(list, "SOFORT", "Sanität mit Kontaminationshinweis", "Kontaminierte/exponierte Personen dürfen nicht unkontrolliert verschleppt werden.", "Not-Dekon, Patientensammelstelle und Übergabe koordinieren.");
+      addRec(list, "SOFORT", "Dekon-Einheit / Dekonmaterial", "Dekontamination kann sofort nötig sein.", "Not-Dekon und strukturierte Dekon vorbereiten.");
+    }
+    if (hasQuestionValue("Ausbreitung", ["Kanalisation / Gewässer"])) {
+      addRec(list, "FRÜH", "Umwelt-/Gewässerschutz", "Umweltverschleppung möglich.", "Kanalabdeckung, Rückhaltung und Fachstellenkontakt.");
+    }
+    addRec(list, "FRÜH", "Polizei", "Sperr- und Evakuationsbereiche müssen gesichert werden.", "Absperrperimeter, Verkehrsführung und Bevölkerungsschutz abstimmen.");
+  }
+
+  if (currentModule === "special") {
+    if (hasQuestionValue("Systemtyp", ["Batteriespeicher","EV","H2 / Gas","unklar"]) || hasQuestionValue("Zustand", ["Brand","Gasung","Leckage","unklar"])) {
+      addRec(list, "FRÜH", "Spezial-/Stützpunktmittel", "Spezialenergieanlagen können lange und dynamisch gefährlich bleiben.", "Messung, Kühlung, Sicherheitsradius und Langzeitüberwachung planen.");
+    }
+    if (hasQuestionValue("Systemtyp", ["PV"]) || hasQuestionValue("Energiezustand", ["nein","unklar"])) {
+      addRec(list, "FRÜH", "Elektrofachperson / Betreiber", "Spannungszustand kann nicht zuverlässig durch Feuerwehr allein beurteilt werden.", "Abschaltung, Leitungswege und sichere Bereiche klären.");
+    }
+    if (hasQuestionValue("Ort der Lage", ["Tiefgarage / Tunnel","Gebäude"])) {
+      addRec(list, "SOFORT", "Führungsunterstützung / Lüftungs- und Messkonzept", "Rauch, Gas und Rückzug sind in geschlossenen Räumen besonders kritisch.", "Abschnitte, Belüftung, Rückzugswege und Messungen koordinieren.");
+    }
+    if (hasQuestionValue("Systemtyp", ["H2 / Gas"])) {
+      addRec(list, "SOFORT", "Gas-/H2-Fachstelle", "Explosionsfähige Atmosphäre möglich.", "Sperrung, Messung und Zündquellenvermeidung.");
+    }
+  }
+
+  if (currentModule === "major") {
+    if (hasQuestionValue("Direkte Führbarkeit", ["knapp","nein"]) || hasQuestionValue("Anzahl Schadenplätze", [">3","flächig"])) {
+      addRec(list, "SOFORT", "Führungsunterstützung / Führungsstaffel", "Direkte Führung reicht nicht mehr aus.", "Abschnittsführung, Lagekarte und Rückmelderhythmus aktivieren.");
+    }
+    if (hasQuestionValue("Ressourcenreserve", ["knapp","keine","unklar"])) {
+      addRec(list, "SOFORT", "Zusätzliche Feuerwehren / Stützpunkte", "Reserven sind für Eskalation und Ablösung unzureichend.", "Kräftepool und Reserve definieren.");
+    }
+    if (hasQuestionValue("Partnerorganisationen", ["ja","unklar"])) {
+      addRec(list, "FRÜH", "Koordinationsstelle mit Partnerorganisationen", "Schnittstellenfehler können die Lage verschärfen.", "Gemeinsames Lagebild und Meldewege festlegen.");
+    }
+    if (hasQuestionValue("Einsatzdauer", [">2 h","unklar"])) {
+      addRec(list, "FRÜH", "Logistik / Ablösung / Verpflegung", "Längere Einsätze erschöpfen Personal und Material.", "Ablöseplan, Treibstoff, Verpflegung, Materialnachschub.");
+    }
+  }
+
+  list.sort((a,b) => priorityRank(a.prio) - priorityRank(b.prio));
+  return list;
+}
+function renderAutoCalls() {
+  const calls = autoCallRecommendations();
+  return '<div id="sec-nachforderung" class="card anchor-spacer"><h2>Automatische Nachforderungsempfehlung</h2>' +
+    '<p class="small">Aus den gewählten Antworten abgeleitet. Lokal nach Alarm- und Ausrückeordnung validieren.</p>' +
+    (calls.length ? calls.map(c => '<div class="callout ' + priorityClass(c.prio) + '"><span class="pill">' + esc(c.prio) + '</span><br><b>' + esc(c.what) + '</b><br><span class="small">Warum:</span> ' + esc(c.why) + '<br><span class="small">Umsetzung:</span> ' + esc(c.action) + '</div>').join("") : '<p>Keine zusätzlichen automatischen Nachforderungen erkannt. Lage weiter beobachten.</p>') +
+    '</div>';
+}
+
+
+
+function addTask() {
+  const title = document.getElementById("taskTitle").value.trim();
+  const owner = document.getElementById("taskOwner").value.trim();
+  const prio = document.getElementById("taskPrio").value;
+  if (!title) { alert("Bitte Auftrag eingeben."); return; }
+  tasks.push({
+    id: Date.now(),
+    title:title,
+    owner: owner || "-",
+    prio: prio,
+    status: "offen",
+    created: nowTime()
+  });
+  addJournal("Auftrag erstellt", title + " / " + owner + " / " + prio);
+  renderResult();
+}
+function setTaskStatus(id, status) {
+  tasks = tasks.map(t => t.id === id ? Object.assign({}, t, { status:status }) : t);
+  const task = tasks.find(t => t.id === id);
+  if (task) addJournal("Auftragstatus", task.title + " → " + status);
+  renderResult();
+}
+function removeTask(id) {
+  const task = tasks.find(t => t.id === id);
+  tasks = tasks.filter(t => t.id !== id);
+  if (task) addJournal("Auftrag entfernt", task.title);
+  renderResult();
+}
+function prioClass(prio) {
+  if (prio === "kritisch") return "prio-red";
+  if (prio === "hoch") return "prio-orange";
+  if (prio === "mittel") return "prio-yellow";
+  return "prio-green";
+}
+function collectDangers() {
+  const d = [];
+  answers.forEach(a => {
+    if (["Gas / Explosion","Einsturz","Gefahrstoffe","Brand","Gasung","Leckage","Tiefgarage / Tunnel","eingeklemmt","bewusstlos"].includes(a.value)) {
+      d.push(a.question + ": " + a.value);
+    }
+    if (a.value === "unklar") {
+      d.push("Unklare Lage: " + a.question);
+    }
+  });
+  const warns = safetyWarnings();
+  warns.forEach(w => d.push(w));
+  return [...new Set(d)];
+}
+
+function markerSymbol(type) {
+  if (type === "objekt") return "O";
+  if (type === "hydrant") return "H";
+  if (type === "sammelplatz") return "S";
+  if (type === "gefahr") return "!";
+  if (type === "abschnitt") return "A";
+  if (type === "trupp") return "T";
+  return "•";
+}
+
+function isValidMarkerType(t) {
+  return ["objekt","hydrant","sammelplatz","gefahr","abschnitt","trupp","fahrzeug_p","fahrzeug_s","fahrzeug_f"].includes(t);
+}
+
+function markerTypeText(type) {
+  if (type === "objekt") return "Objekt / Brandort";
+  if (type === "hydrant") return "Hydrant / Wasser";
+  if (type === "sammelplatz") return "Sammelplatz / Bereitstellung";
+  if (type === "gefahr") return "Gefahr / Sperrzone";
+  if (type === "abschnitt") return "Einsatzabschnitt";
+  if (type === "trupp") return "Trupp / Standort";
+  return type;
+}
+function selectMarkerType(type) {
+  nextMarkerType = type;
+  addJournal("Kartenauswahl", "Marker-Typ gewählt: " + markerTypeText(type));
+  renderResult();
+}
+function updateMarkerInputs() {
+  const l = document.getElementById("markerLabel");
+  if (l) nextMarkerLabel = l.value;
+}
+function makeLeafletIcon(type) {
+  const cls = "icon-" + type;
+  return L.divIcon({
+    className: "",
+    html: '<div class="map-icon ' + cls + '">' + markerSymbol(type) + '</div>',
+    iconSize: [30,30],
+    iconAnchor: [15,15]
+  });
+}
+
+function startContinuousGPS() {
+  if (!navigator.geolocation) {
+    alert("GPS nicht verfügbar.");
+    return;
+  }
+
+  if (gpsWatchId !== null) {
+    navigator.geolocation.clearWatch(gpsWatchId);
+    gpsWatchId = null;
+    gpsSamples = [];
+    gpsAccuracy = null;
+    addJournal("GPS-Tracking", "deaktiviert");
+    renderResult();
+    return;
+  }
+
+  gpsSamples = [];
+
+  gpsWatchId = navigator.geolocation.watchPosition(function(pos) {
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
+    gpsAccuracy = Math.round(pos.coords.accuracy || 0);
+
+    gpsSamples.push({lat:lat,lng:lng});
+    if (gpsSamples.length > 5) gpsSamples.shift();
+
+    const avgLat = gpsSamples.reduce((a,b)=>a+b.lat,0) / gpsSamples.length;
+    const avgLng = gpsSamples.reduce((a,b)=>a+b.lng,0) / gpsSamples.length;
+
+    currentPosition = { lat: avgLat, lng: avgLng };
+
+    if (map && !mapViewLocked) {
+      map.setView([avgLat, avgLng], Math.max(map.getZoom(), 19));
+    }
+
+    renderResult();
+  }, function(err) {
+    console.log(err);
+  }, {
+    enableHighAccuracy: true,
+    maximumAge: 0,
+    timeout: 10000
+  });
+
+  addJournal("GPS-Tracking", "aktiviert");
+}
+function rememberMapView() {
+  if (leafletMap) {
+    const c = leafletMap.getCenter();
+    savedMapCenter = { lat: c.lat, lng: c.lng };
+    savedMapZoom = leafletMap.getZoom();
+  }
+}
+function toggleMapLock() {
+  if (mapViewLocked) {
+    mapViewLocked = false;
+    addJournal("Kartenansicht", "Fixierung deaktiviert");
+  } else {
+    lockCurrentMapView();
+    return;
+  }
+  renderResult();
+}
+
+function toggleAreaMode() {
+  if (areaMode) {
+    areaMode = false;
+    areaStart = null;
+    editingAreaId = null;
+    addJournal("Flächenmodus", "deaktiviert");
+  } else {
+    startAreaMode();
+    return;
+  }
+  renderResult();
+}
+
+function lockCurrentMapView() {
+  if (!leafletMap) {
+    alert("Karte ist noch nicht bereit.");
+    return;
+  }
+  rememberMapView();
+  mapViewLocked = true;
+  addJournal("Kartenansicht fixiert", savedMapCenter.lat.toFixed(6) + " / " + savedMapCenter.lng.toFixed(6) + " / Zoom " + savedMapZoom);
+  renderResult();
+}
+function unlockMapView() {
+  mapViewLocked = false;
+  addJournal("Kartenansicht gelöst", "Kartenansicht ist nicht mehr fixiert");
+  renderResult();
+}
+function recenterToSavedMapView() {
+  if (!leafletMap || !savedMapCenter || savedMapZoom === null) return;
+  leafletMap.setView([savedMapCenter.lat, savedMapCenter.lng], savedMapZoom);
+}
+
+function editMarker(id) {
+  const m = mapMarkers.find(x => x.id === id);
+  if (!m) return;
+  const newLabel = prompt("Beschriftung bearbeiten:", m.label);
+  if (newLabel === null) return;
+  const newType = prompt("Typ bearbeiten: objekt, hydrant, sammelplatz, gefahr, abschnitt, trupp", m.type);
+  if (newType === null) return;
+  const allowed = ["objekt","hydrant","sammelplatz","gefahr","abschnitt","trupp","fahrzeug_p","fahrzeug_s","fahrzeug_f"];
+  if (!allowed.includes(newType)) {
+    alert("Ungültiger Typ.");
+    return;
+  }
+  rememberMapView();
+  m.label = newLabel || markerTypeText(newType);
+  m.type = newType;
+  addJournal("Kartenmarker bearbeitet", markerTypeText(m.type) + " / " + m.label);
+  renderResult();
+}
+function moveMarker(id) {
+  const m = mapMarkers.find(x => x.id === id);
+  if (!m) return;
+  rememberMapView();
+  movingMarkerId = id;
+  areaMode = false;
+  areaStart = null;
+  addJournal("Marker verschieben", m.label + " / neue Position auf Karte antippen");
+  renderResult();
+}
+
+function addMapMarkerFromLatLng(latlng) {
+  rememberMapView();
+  if (movingMarkerId !== null) {
+    const m = mapMarkers.find(x => x.id === movingMarkerId);
+    if (m) {
+      m.lat = latlng.lat;
+      m.lng = latlng.lng;
+      addJournal("Kartenmarker verschoben", m.label + " / " + latlng.lat.toFixed(6) + " / " + latlng.lng.toFixed(6));
+    }
+    movingMarkerId = null;
+    renderResult();
+    return;
+  }
+  updateMarkerInputs();
+  const label = nextMarkerLabel || markerTypeText(nextMarkerType);
+  mapMarkers.push({
+    id: Date.now(),
+    type: nextMarkerType,
+    label: label,
+    lat: latlng.lat,
+    lng: latlng.lng,
+    time: nowTime()
+  });
+  addJournal("Kartenmarker gesetzt", markerTypeText(nextMarkerType) + " / " + label + " / " + latlng.lat.toFixed(6) + " / " + latlng.lng.toFixed(6));
+  nextMarkerLabel = "";
+  renderResult();
+}
+function removeMarker(id) {
+  const m = mapMarkers.find(x => x.id === id);
+  if (!m) return;
+  const ok = confirm("Marker wirklich löschen?\n\n" + markerTypeText(m.type) + "\n" + m.label);
+  if (!ok) return;
+  rememberMapView();
+  mapMarkers = mapMarkers.filter(x => x.id !== id);
+  addJournal("Kartenmarker entfernt", markerTypeText(m.type) + " / " + m.label);
+  renderResult();
+}
+function clearMapMarkers() {
+  if (!confirm("Alle Kartenmarker wirklich löschen?")) return;
+  rememberMapView();
+  mapMarkers = [];
+  addJournal("Lagekarte", "Alle Marker gelöscht");
+  renderResult();
+}
+function editArea(id) {
+  const a = mapAreas.find(x => x.id === id);
+  if (!a) return;
+  const newLabel = prompt("Beschriftung bearbeiten:", a.label);
+  if (newLabel === null) return;
+  const newType = prompt("Typ bearbeiten: gefahr oder abschnitt", a.type);
+  if (newType === null) return;
+  if (!(newType === "gefahr" || newType === "abschnitt")) {
+    alert("Flächen sind nur für Gefahr/Sperrzone oder Einsatzabschnitt möglich.");
+    return;
+  }
+  rememberMapView();
+  a.label = newLabel || markerTypeText(newType);
+  a.type = newType;
+  addJournal("Kartenfläche bearbeitet", markerTypeText(a.type) + " / " + a.label);
+  renderResult();
+}
+function resizeArea(id) {
+  const a = mapAreas.find(x => x.id === id);
+  if (!a) return;
+  rememberMapView();
+  editingAreaId = id;
+  areaMode = true;
+  areaStart = null;
+  nextMarkerType = a.type;
+  nextMarkerLabel = a.label;
+  areaShape = a.shape || 'rectangle';
+  addJournal("Kartenfläche neu aufziehen", a.label + " / erste Ecke antippen");
+  renderResult();
+}
+
+function startAreaMode() {
+  updateMarkerInputs();
+  if (!(nextMarkerType === "gefahr" || nextMarkerType === "abschnitt")) {
+    alert("Flächen können aktuell nur für Gefahr/Sperrzone oder Einsatzabschnitt erstellt werden.");
+    return;
+  }
+  rememberMapView();
+  areaMode = true;
+  areaStart = null;
+  addJournal("Flächenmodus", "Start für " + markerTypeText(nextMarkerType));
+  renderResult();
+}
+function cancelAreaMode() {
+  rememberMapView();
+  areaMode = false;
+  areaStart = null;
+  editingAreaId = null;
+  addJournal("Flächenmodus", "abgebrochen");
+  renderResult();
+}
+function handleMapClickForArea(latlng) {
+  rememberMapView();
+  if (!areaStart) {
+    areaStart = { lat: latlng.lat, lng: latlng.lng };
+    addJournal(areaShape === "circle" ? "Kreisfläche Mittelpunkt" : "Fläche Punkt 1", markerTypeText(nextMarkerType) + " / " + latlng.lat.toFixed(6) + " / " + latlng.lng.toFixed(6));
+    renderResult();
+    return;
+  }
+
+  const label = nextMarkerLabel || markerTypeText(nextMarkerType);
+
+  if (areaShape === "circle") {
+    const radius = Math.round(distanceMeters(areaStart.lat, areaStart.lng, latlng.lat, latlng.lng));
+    const payload = { shape: "circle", type: nextMarkerType, label: label, centerLat: areaStart.lat, centerLng: areaStart.lng, radius: radius, time: nowTime() };
+    if (editingAreaId !== null) {
+      const a = mapAreas.find(x => x.id === editingAreaId);
+      if (a) Object.assign(a, payload);
+      editingAreaId = null;
+      addJournal("Kreisfläche angepasst", markerTypeText(nextMarkerType) + " / " + label + " / Radius " + radius + " m");
+    } else {
+      payload.id = Date.now();
+      mapAreas.push(payload);
+      addJournal("Kreisfläche gesetzt", markerTypeText(nextMarkerType) + " / " + label + " / Radius " + radius + " m");
+    }
+  } else {
+    const payload = {
+      shape: "rectangle",
+      type: nextMarkerType,
+      label: label,
+      south: Math.min(areaStart.lat, latlng.lat),
+      west: Math.min(areaStart.lng, latlng.lng),
+      north: Math.max(areaStart.lat, latlng.lat),
+      east: Math.max(areaStart.lng, latlng.lng),
+      time: nowTime()
+    };
+    if (editingAreaId !== null) {
+      const a = mapAreas.find(x => x.id === editingAreaId);
+      if (a) Object.assign(a, payload);
+      editingAreaId = null;
+      addJournal("Kartenfläche angepasst", markerTypeText(nextMarkerType) + " / " + label);
+    } else {
+      payload.id = Date.now();
+      mapAreas.push(payload);
+      addJournal("Kartenfläche gesetzt", markerTypeText(nextMarkerType) + " / " + label);
+    }
+  }
+
+  areaMode = false;
+  areaStart = null;
+  nextMarkerLabel = "";
+  renderResult();
+}
+function removeArea(id) {
+  const a = mapAreas.find(x => x.id === id);
+  if (!a) return;
+  const ok = confirm("Fläche wirklich löschen?\\n\\n" + markerTypeText(a.type) + "\\n" + a.label);
+  if (!ok) return;
+  rememberMapView();
+  mapAreas = mapAreas.filter(x => x.id !== id);
+  addJournal("Kartenfläche entfernt", markerTypeText(a.type) + " / " + a.label);
+  renderResult();
+}
+function clearMapAreas() {
+  if (!confirm("Alle Kartenflächen wirklich löschen?")) return;
+  rememberMapView();
+  mapAreas = [];
+  addJournal("Lagekarte", "Alle Flächen gelöscht");
+  renderResult();
+}
+function areaStyle(type) {
+  if (type === "gefahr") {
+    return { color:"#f97316", weight:2, fillColor:"#f97316", fillOpacity:0.20 };
+  }
+  return { color:"#7c3aed", weight:2, fillColor:"#7c3aed", fillOpacity:0.18 };
+}
+function centerOnGps() {
+  if (!navigator.geolocation) {
+    alert("GPS/Standort wird von diesem Gerät oder Browser nicht unterstützt.");
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(function(pos) {
+    currentGps = {
+      lat: pos.coords.latitude,
+      lng: pos.coords.longitude,
+      accuracy: pos.coords.accuracy
+    };
+    savedMapCenter = { lat: currentGps.lat, lng: currentGps.lng };
+    savedMapZoom = 19;
+    mapViewLocked = true;
+    addJournal("GPS-Standort", "Standort erkannt / Genauigkeit ca. " + Math.round(pos.coords.accuracy) + " m");
+    renderResult();
+  }, function(err) {
+    alert("Standort konnte nicht ermittelt werden. Bitte Standortfreigabe erlauben. Hinweis: GPS funktioniert zuverlässig nur über HTTPS/Online-Hosting oder localhost.");
+  }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 });
+}
+
+function resetPressureLines() {
+  pressureLines = [];
+  pressureDrawMode = false;
+  currentPressureLine = null;
+}
+
+
+
+function pressureLineMidpoint(line) {
+  if (!line || !line.points || !line.points.length) return null;
+  const idx = Math.floor(line.points.length / 2);
+  const p = line.points[idx];
+  return p ? [p[0], p[1]] : null;
+}
+
+function pressureLineLengthMeters(line) {
+  if (!line || !line.points || line.points.length < 2) return 0;
+  let total = 0;
+  for (let i = 1; i < line.points.length; i++) {
+    const a = line.points[i - 1];
+    const b = line.points[i];
+    total += distanceMeters(a[0], a[1], b[0], b[1]);
+  }
+  return Math.round(total);
+}
+
+function pressureLineLabel(line) {
+  if (!line) return "Druckleitung";
+  return line.label && line.label.trim() ? line.label.trim() : "Druckleitung";
+}
+
+function editPressureLine(id) {
+  const line = pressureLines.find(l => String(l.id) === String(id));
+  if (!line) return;
+  const current = pressureLineLabel(line);
+  const next = prompt("Bezeichnung der Druckleitung:", current);
+  if (next === null) return;
+  line.label = next.trim() || "Druckleitung";
+  addJournal("Druckleitung benannt", line.label + " / " + pressureLineLengthMeters(line) + " m");
+  renderResult();
+}
+
+function togglePressureDrawMode() {
+  pressureDrawMode = !pressureDrawMode;
+  areaMode = false;
+  areaStart = null;
+
+  if (pressureDrawMode) {
+    currentPressureLine = { id: Date.now(), label: "Druckleitung " + (pressureLines.length + 1), points: [], time: nowTime() };
+  } else {
+    currentPressureLine = null;
+  }
+
+  addJournal("Druckleitungsmodus", pressureDrawMode ? "aktiviert" : "deaktiviert");
+  renderResult();
+}
+
+function clearPressureLines() {
+  if (!pressureLines.length) return;
+  if (!confirm("Alle eingezeichneten Druckleitungen löschen?")) return;
+  pressureLines = [];
+  addJournal("Druckleitungen", "alle gelöscht");
+  renderResult();
+}
+
+function removePressureLine(id) {
+  if (!confirm("Druckleitung löschen?")) return;
+  pressureLines = pressureLines.filter(l => l.id !== id);
+  addJournal("Druckleitung gelöscht", String(id));
+  renderResult();
+}
+
+function startPressureLine(latlng) {
+  currentPressureLine = { id: Date.now(), label: "Druckleitung " + (pressureLines.length + 1), points: [[latlng.lat, latlng.lng]], time: nowTime() };
+}
+
+function addPressurePoint(latlng) {
+  if (!currentPressureLine) {
+    currentPressureLine = { id: Date.now(), label: "Druckleitung " + (pressureLines.length + 1), points: [], time: nowTime() };
+  }
+  currentPressureLine.points.push([latlng.lat, latlng.lng]);
+  addJournal("Druckleitung Punkt", "Punkt " + currentPressureLine.points.length);
+  renderResult();
+}
+
+function finishPressureLine() {
+  if (currentPressureLine && currentPressureLine.points.length >= 2) {
+    const defaultLabel = currentPressureLine.label || ("Druckleitung " + (pressureLines.length + 1));
+    const label = prompt("Druckleitung benennen:", defaultLabel);
+    if (label === null) return;
+    currentPressureLine.label = label.trim() || defaultLabel;
+    pressureLines.push(currentPressureLine);
+    addJournal("Druckleitung abgeschlossen", currentPressureLine.label + " / " + pressureLineLengthMeters(currentPressureLine) + " m / " + currentPressureLine.points.length + " Punkte");
+  } else if (currentPressureLine) {
+    alert("Druckleitung braucht mindestens 2 Punkte.");
+    return;
+  }
+  currentPressureLine = null;
+  pressureDrawMode = false;
+  renderResult();
+}
+
+function makeVehicleIcon(type, label) {
+  const letter = type === "fahrzeug_p" ? "P" : (type === "fahrzeug_s" ? "S" : "F");
+  const color = type === "fahrzeug_p" ? "#2563eb" : (type === "fahrzeug_s" ? "#eab308" : "#dc2626");
+  const textColor = type === "fahrzeug_s" ? "#0f172a" : color;
+  const cleanLabel = label && String(label).trim() ? esc(String(label).trim()) : "";
+  return L.divIcon({
+    className: "",
+    html:
+      '<div class="vehicle-map-marker" style="border:4px solid ' + color + ';color:' + textColor + ';">' +
+      '<div class="veh-letter">' + letter + '</div>' +
+      (cleanLabel ? '<div class="veh-name">' + cleanLabel + '</div>' : '') +
+      '</div>',
+    iconSize: [46,46],
+    iconAnchor: [23,23]
+  });
+}
+
+
+function setupPressureDrawingHandlers() {
+  const el = document.getElementById("map");
+  if (!el || !leafletMap || el.dataset.pressureHandlers === "1") return;
+  el.dataset.pressureHandlers = "1";
+
+  let drawing = false;
+
+  function eventToLatLng(ev) {
+    const e = ev.touches && ev.touches.length ? ev.touches[0] : ev;
+    return leafletMap.mouseEventToLatLng(e);
+  }
+
+  function startDraw(ev) {
+    if (!pressureDrawMode) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    drawing = true;
+    const latlng = eventToLatLng(ev);
+    startPressureLine(latlng);
+
+    if (leafletMap.dragging) leafletMap.dragging.disable();
+    if (leafletMap.touchZoom) leafletMap.touchZoom.disable();
+  }
+
+  function moveDraw(ev) {
+    if (!pressureDrawMode || !drawing || !currentPressureLine) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const latlng = eventToLatLng(ev);
+    addPressurePoint(latlng);
+
+    if (livePressurePolyline) {
+      livePressurePolyline.setLatLngs(currentPressureLine.points);
+    } else if (leafletLayer) {
+      livePressurePolyline = L.polyline(currentPressureLine.points, {
+        color:"#dc2626",
+        weight:5,
+        opacity:0.75,
+        interactive:false
+      }).addTo(leafletLayer);
+    }
+  }
+
+  function endDraw(ev) {
+    if (!drawing) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    drawing = false;
+    finishPressureLine();
+    livePressurePolyline = null;
+    if (!pressureDrawMode && leafletMap.dragging) leafletMap.dragging.enable();
+  }
+
+  el.addEventListener("mousedown", startDraw, { passive:false });
+  el.addEventListener("mousemove", moveDraw, { passive:false });
+  window.addEventListener("mouseup", endDraw, { passive:false });
+
+  el.addEventListener("touchstart", startDraw, { passive:false });
+  el.addEventListener("touchmove", moveDraw, { passive:false });
+  window.addEventListener("touchend", endDraw, { passive:false });
+}
+
+function installPressureOverlay() { /* ersetzt durch stabilen Punktmodus */ }
+
+function initLeafletMap() {
+  const mapDiv = document.getElementById("realMap");
+  if (!mapDiv) return;
+  if (leafletMap) {
+    try { leafletMap.remove(); } catch (e) {}
+    leafletMap = null;
+  }
+  if (typeof L === "undefined") {
+    mapDiv.innerHTML = '<div class="map-warn"><b>Karte konnte nicht geladen werden.</b><br>Für die echte Landkarte braucht die App Internetzugriff auf die Kartenbibliothek/Kartendaten. Die restliche App funktioniert weiter.</div>';
+    return;
+  }
+  mapDiv.innerHTML = "";
+  if (!mapDiv.offsetWidth) return;
+  const defaultCenter = savedMapCenter ? [savedMapCenter.lat, savedMapCenter.lng] : (currentGps ? [currentGps.lat, currentGps.lng] : [46.8182, 8.2275]);
+  const zoom = savedMapZoom !== null ? savedMapZoom : (currentGps ? 19 : 8);
+  leafletMap = L.map("realMap", { zoomControl: true }).setView(defaultCenter, zoom);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 20,
+    attribution: "&copy; OpenStreetMap"
+  }).addTo(leafletMap);
+  leafletLayer = L.layerGroup().addTo(leafletMap);
+
+  if (currentGps) {
+    L.marker([currentGps.lat, currentGps.lng], {
+      icon: L.divIcon({
+        className: "",
+        html: '<div class="map-icon icon-sammelplatz">GPS</div>',
+        iconSize: [38,30],
+        iconAnchor: [19,15]
+      })
+    }).addTo(leafletLayer).bindPopup("Aktueller Standort");
+    L.circle([currentGps.lat, currentGps.lng], {
+      radius: 50, interactive:false,
+      color: "#2563eb",
+      fillColor: "#2563eb",
+      fillOpacity: 0.08, interactive:false}).addTo(leafletLayer).bindPopup("Standardradius 50 m");
+  }
+
+  mapAreas.forEach(function(a) {
+    let layer;
+    if (a.shape === "circle") {
+      const st = areaStyle(a.type);
+      L.circle([a.centerLat, a.centerLng], { color: st.color, weight: st.weight, fillColor: st.fillColor, fillOpacity: st.fillOpacity, radius: Number(a.radius || 0), interactive:false }).addTo(leafletLayer);
+
+    layer = L.marker([a.centerLat, a.centerLng]).addTo(leafletLayer);
+    } else {
+      L.rectangle([[a.south, a.west], [a.north, a.east]], Object.assign({}, areaStyle(a.type), {interactive:false})).addTo(leafletLayer);
+
+    layer = L.marker([(a.south + a.north)/2, (a.west + a.east)/2]).addTo(leafletLayer);
+    }
+    layer.bindPopup('<b>' + markerTypeText(a.type) + '</b><br>' + esc(a.label) + '<br>Fläche: ' + formatArea(a) + '<br><br><button onclick="editArea(' + a.id + ')">Bearbeiten</button><br><button onclick="resizeArea(' + a.id + ')">Grösse/Form ändern</button><br><button onclick="removeArea(' + a.id + ')">Fläche löschen</button>');
+    layer.bindTooltip(a.label, { permanent:false, direction:"center", className:"leaflet-marker-label" });
+  });
+
+  if (areaMode && areaStart) {
+    L.circleMarker([areaStart.lat, areaStart.lng], { radius:8, color:"#0f172a", fillColor:"#0f172a", fillOpacity:0.8 }).addTo(leafletLayer).bindPopup("Punkt 1 gesetzt. Jetzt gegenüberliegende Ecke antippen.");
+  }
+
+  
+  pressureLines.forEach(function(line) {
+    if (line.points && line.points.length >= 2) {
+      const poly = L.polyline(line.points, { color:"#dc2626", weight:5, opacity:0.9, interactive:true }).addTo(leafletLayer);
+      poly.bindPopup('<b>' + esc(pressureLineLabel(line)) + '</b><br>Länge: ' + pressureLineLengthMeters(line) + ' m<br>' + esc(line.time || '') + '<br><br><button onclick="editPressureLine(' + line.id + ')">Benennen</button><br><button onclick="removePressureLine(' + line.id + ')">Druckleitung löschen</button>');
+      const mid = pressureLineMidpoint(line);
+      if (mid) {
+        L.marker(mid, {
+          interactive:false,
+          icon: L.divIcon({
+            className:"pressure-line-label",
+            html: esc(pressureLineLabel(line)),
+            iconSize:null
+          })
+        }).addTo(leafletLayer);
+      }
+    }
+  });
+  if (currentPressureLine && currentPressureLine.points && currentPressureLine.points.length >= 2) {
+    L.polyline(currentPressureLine.points, { color:"#dc2626", weight:5, opacity:0.7, dashArray:"6,6", interactive:false }).addTo(leafletLayer);
+  }
+
+mapMarkers.forEach(function(m) {
+    if (typeof m.lat === "number" && typeof m.lng === "number") {
+      const markerIcon = (m.type === "fahrzeug_p" || m.type === "fahrzeug_s" || m.type === "fahrzeug_f") ? makeVehicleIcon(m.type, m.label) : makeLeafletIcon(m.type);
+      const marker = L.marker([m.lat, m.lng], { icon: markerIcon }).addTo(leafletLayer);
+      marker.bindPopup('<b>' + markerTypeText(m.type) + '</b><br>' + esc(m.label) + '<br><br><button onclick="editMarker(' + m.id + ')">Bearbeiten</button><br><button onclick="moveMarker(' + m.id + ')">Neu positionieren</button><br><button onclick="removeMarker(' + m.id + ')">Marker löschen</button>');
+      marker.bindTooltip(m.label, { permanent:false, direction:"top", className:"leaflet-marker-label" });
+    }
+  });
+
+leafletMap.on("moveend", function() {
+    rememberMapView();
+  });
+
+  leafletMap.on("zoomend", function() {
+    rememberMapView();
+  });
+
+  leafletMap.on("click", function(e) {
+    if (pressureDrawMode) { addPressurePoint(e.latlng); return; }
+    if (areaMode) {
+      handleMapClickForArea(e.latlng);
+    } else {
+      addMapMarkerFromLatLng(e.latlng);
+    }
+  });
+
+  setTimeout(function() {
+    leafletMap.invalidateSize();
+  }, 200);
+}
+function safeRenderMapModule() {
+  try {
+    return renderMapModule();
+  } catch (e) {
+    console.log("Render Kartenmodul Fehler:", e);
+    return '<div class="card"><h2>GPS-Landkarte / Kartenmodul</h2><div class="map-warn"><b>Kartenmodul konnte nicht geladen werden.</b><br>Die übrige Einsatz-App funktioniert weiter.</div></div>';
+  }
+}
+
+
+
+function distanceMeters(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const p1 = lat1 * Math.PI / 180;
+  const p2 = lat2 * Math.PI / 180;
+  const dp = (lat2 - lat1) * Math.PI / 180;
+  const dl = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dp/2) * Math.sin(dp/2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl/2) * Math.sin(dl/2);
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function setAreaShape(shape) {
+  areaShape = shape;
+  addJournal("Flächenform gewählt", shape === "circle" ? "Kreis" : "Rechteck");
+  renderResult();
+}
+
+function areaSquareMeters(a) {
+  if (!a) return 0;
+  if (a.shape === "circle") {
+    const r = Number(a.radius || 0);
+    return Math.round(Math.PI * r * r);
+  }
+  const meanLat = ((a.south + a.north) / 2) * Math.PI / 180;
+  const metersPerDegLat = 111320;
+  const metersPerDegLng = 111320 * Math.cos(meanLat);
+  const height = Math.abs(a.north - a.south) * metersPerDegLat;
+  const width = Math.abs(a.east - a.west) * metersPerDegLng;
+  return Math.round(width * height);
+}
+
+function formatArea(a) {
+  const sqm = areaSquareMeters(a);
+  if (sqm >= 1000000) {
+    return sqm.toLocaleString("de-CH") + " m² (" + (sqm / 1000000).toFixed(2) + " km²)";
+  }
+  return sqm.toLocaleString("de-CH") + " m²";
+}
+
+
+function renderMapModule() {
+  const buttons =
+    '<div class="legend">' +
+    '<button class="m-objekt ' + (nextMarkerType === "objekt" ? "selected" : "") + '" onclick="selectMarkerType(\'objekt\')">O Objekt</button>' +
+    '<button class="m-hydrant ' + (nextMarkerType === "hydrant" ? "selected" : "") + '" onclick="selectMarkerType(\'hydrant\')">H Hydrant/Wasser</button>' +
+    '<button class="m-sammelplatz ' + (nextMarkerType === "sammelplatz" ? "selected" : "") + '" onclick="selectMarkerType(\'sammelplatz\')">S Sammelplatz</button>' +
+    '<button class="m-gefahr ' + (nextMarkerType === "gefahr" ? "selected" : "") + '" onclick="selectMarkerType(\'gefahr\')">! Gefahr</button>' +
+    '<button class="m-abschnitt ' + (nextMarkerType === "abschnitt" ? "selected" : "") + '" onclick="selectMarkerType(\'abschnitt\')">A Abschnitt</button>' +
+    '<button class="m-trupp ' + (nextMarkerType === "trupp" ? "selected" : "") + '" onclick="selectMarkerType(\'trupp\')">T Trupp</button>' +
+    '<button class="m-fahrzeug-p ' + (nextMarkerType === "fahrzeug_p" ? "selected" : "") + '" onclick="selectMarkerType(\'fahrzeug_p\')">P Fahrzeug</button>' +
+    '<button class="m-fahrzeug-s ' + (nextMarkerType === "fahrzeug_s" ? "selected" : "") + '" onclick="selectMarkerType(\'fahrzeug_s\')">S Fahrzeug</button>' +
+    '<button class="m-fahrzeug-f ' + (nextMarkerType === "fahrzeug_f" ? "selected" : "") + '" onclick="selectMarkerType(\'fahrzeug_f\')">F Fahrzeug</button>' +
+    '</div>';
+
+  const areaText = movingMarkerId !== null
+    ? 'Marker verschieben aktiv: neue Position auf der Karte antippen.'
+    : (areaMode
+      ? (areaStart
+        ? 'Flächenmodus aktiv: Punkt 1 gesetzt. Tippe jetzt die gegenüberliegende Ecke an.'
+        : 'Flächenmodus aktiv: Tippe auf die erste Ecke der Fläche. Danach die gegenüberliegende Ecke antippen.')
+      : 'Flächenmodus aus. Marker oben direkt wählen. Für Sperrzonen/Abschnitte „Fläche setzen“ drücken.');
+
+  return '<div id="sec-karte" class="card anchor-spacer"><h2>GPS-Landkarte / Kartenmodul</h2>' +
+    '<p class="small">Standort erkennen, Umgebung zoombar anzeigen, Marker setzen und Gefahren-/Abschnittsflächen als transparente Rechtecke markieren.</p>' +
+    '<div class="map-warn"><b>Wichtig:</b> GPS und echte Kartendaten funktionieren zuverlässig, wenn die App über HTTPS/Hosting geöffnet wird. Direkt aus der lokalen Datei kann Standortfreigabe je nach Gerät blockiert sein.</div>' +
+    buttons +
+    '<div class="map-tools">' +
+      '<div><label class="small">Aktuelle Auswahl</label><div class="map-status">' + markerTypeText(nextMarkerType) + '</div></div>' +
+      '<div><label class="small">Flächenform</label><div class="row"><button class="' + (areaShape === "rectangle" ? "func-active" : "") + '" onclick="setAreaShape(\'rectangle\')">Rechteck</button><button class="' + (areaShape === "circle" ? "func-active" : "") + '" onclick="setAreaShape(\'circle\')">Kreis</button></div></div>' +
+      '<div><label class="small">Beschriftung</label><input id="markerLabel" class="input" value="' + esc(nextMarkerLabel) + '" oninput="updateMarkerInputs()" placeholder="z.B. Hydrant Nord / AS1 / Gefahr Gas"></div>' +
+    '</div>' +
+    '<p class="small"><b>Fahrzeuge:</b> P/S/F wählen, Beschriftung z.B. TLF eingeben, Karte antippen. <b>Druckleitung:</b> Modus aktivieren, Punkte antippen, dann abschliessen.</p>' +
+    '<div class="row">' +
+    '<button class="' + (currentGps ? 'func-active' : '') + '" onclick="centerOnGps()">GPS-Standort erkennen / Karte zentrieren</button>' +
+    '<button class="' + (mapViewLocked ? 'func-active' : '') + '" onclick="toggleMapLock()">Aktuelle Kartenansicht fixieren</button>' +
+    '<button class="' + (areaMode ? 'func-active' : '') + '" onclick="toggleAreaMode()">Fläche setzen</button>' +
+    '<button class="' + (pressureDrawMode ? 'func-active' : '') + '" onclick="togglePressureDrawMode()">Druckleitung zeichnen</button>' +
+    (pressureDrawMode ? '<button class="btn-pressure-finish" onclick="finishPressureLine()">Druckleitung abschliessen</button>' : '') +
+    (pressureDrawMode ? '<button onclick="togglePressureDrawMode()">Zeichnen abbrechen</button>' : '') +
+    '<button class="' + (mapMarkers.length ? 'func-warning' : '') + '" onclick="clearMapMarkers()">Alle Marker löschen</button>' +
+    '<button class="' + (pressureLines.length ? 'func-warning' : '') + '" onclick="clearPressureLines()">Alle Druckleitungen löschen</button>' +
+    '<button class="' + (mapAreas.length ? 'func-warning' : '') + '" onclick="clearMapAreas()">Alle Flächen löschen</button>' +
+    '</div>' +
+    '<div id="realMap"></div>' +
+    '<h3>Marker-Liste</h3>' +
+    (mapMarkers.length ? mapMarkers.map(m => '<div class="path"><b>' + esc(markerTypeText(m.type)) + '</b><br>' + esc(m.label) + '<br><span class="small">Koordinaten: ' + m.lat.toFixed(6) + ' / ' + m.lng.toFixed(6) + ' · ' + esc(m.time) + '</span><br><button onclick="editMarker(' + m.id + ')">Bearbeiten</button> <button onclick="moveMarker(' + m.id + ')">Neu positionieren</button> <button onclick="removeMarker(' + m.id + ')">Marker löschen</button></div>').join("") : '<p class="small">Noch keine Marker gesetzt.</p>') +
+    '<h3>Druckleitungen</h3>' +
+      (pressureLines.length ? pressureLines.map(l => '<div class="map-list-item"><b>' + esc(pressureLineLabel(l)) + '</b><br><span class="small">Länge: ' + pressureLineLengthMeters(l) + ' m · Punkte: ' + (l.points ? l.points.length : 0) + ' · ' + esc(l.time || '') + '</span><br><button onclick="editPressureLine(' + l.id + ')">Benennen</button> <button onclick="removePressureLine(' + l.id + ')">Druckleitung löschen</button></div>').join("") : '<p class="small">Keine Druckleitungen eingezeichnet.</p>') +
+      '<h3>Flächen-Liste</h3>' +
+    (mapAreas.length ? mapAreas.map(a => '<div class="path"><b>' + esc(markerTypeText(a.type)) + '</b><br>' + esc(a.label) + '<br><span class="small">' + (a.shape === "circle" ? ('Kreis · Zentrum: ' + a.centerLat.toFixed(6) + ' / ' + a.centerLng.toFixed(6) + ' · Radius: ' + Math.round(a.radius) + ' m') : ('Rechteck · SW: ' + a.south.toFixed(6) + ' / ' + a.west.toFixed(6) + ' · NE: ' + a.north.toFixed(6) + ' / ' + a.east.toFixed(6))) + ' · ' + esc(a.time) + '</span><br><span class="small">Fläche:</span> <b>' + formatArea(a) + '</b><br><button onclick="editArea(' + a.id + ')">Bearbeiten</button> <button onclick="resizeArea(' + a.id + ')">Grösse/Form ändern</button> <button onclick="removeArea(' + a.id + ')">Fläche löschen</button></div>').join("") : '<p class="small">Noch keine Flächen gesetzt.</p>') +
+    '</div>';
+}
+
+
+function isASTeam(c) {
+  const n = (c.name || "").toLowerCase();
+  const role = (c.role || "").toLowerCase();
+  return n.includes("as") || role.includes("as") || role.includes("atemschutz") || (c.status && ["im Einsatz","Rückzug","Notfall"].includes(c.status));
+}
+
+function getASTeams() {
+  return crews.filter(isASTeam);
+}
+
+function setASMonitor() {
+  const value = prompt("AS-Truppüberwachung übergeben an:", asMonitor || "EL");
+  if (value === null) return;
+  asMonitor = value.trim() || "EL";
+  addJournal("AS-Überwachung", "Verantwortlich: " + asMonitor);
+  renderResult();
+}
+
+function asEntryTime(c) {
+  return c.entryTime || c.createdISO || c.created || null;
+}
+
+function asElapsedMinutes(c) {
+  if (!c.entryTimeISO) {
+    if (c.createdISO) c.entryTimeISO = c.createdISO;
+    else c.entryTimeISO = new Date().toISOString();
+  }
+  return Math.max(0, Math.floor((Date.now() - new Date(c.entryTimeISO).getTime()) / 60000));
+}
+
+
+function parsePressureValue(value) {
+  const m = String(value || "").match(/\d+/);
+  return m ? parseInt(m[0], 10) : null;
+}
+
+function asWarningLevel(c) {
+  const status = c.status || "";
+  if (status === "Notfall") return "red";
+  if (status === "zurück") return "green";
+
+  const mins = asElapsedMinutes(c);
+  const rest = parsePressureValue(c.restPressure || c.pressure);
+
+  if (rest !== null && rest < 60) return "red";
+  if (mins >= 25) return "red";
+  if (rest !== null && rest <= 120) return "orange";
+  if (mins >= 20) return "orange";
+  if (mins >= 15) return "yellow";
+
+  return "";
+}
+
+function asWarningClass(c) {
+  const lvl = asWarningLevel(c);
+  if (lvl === "red") return "warn-red";
+  if (lvl === "orange") return "warn-orange";
+  if (lvl === "yellow") return "warn-yellow";
+  return "";
+}
+
+function minutesSinceISO(iso) {
+  if (!iso) return 999;
+  return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60000));
+}
+
+function confirmSituationReview() {
+  lastSituationReviewISO = new Date().toISOString();
+  addJournal("Lageupdate geprüft", "Erinnerung bestätigt");
+  renderResult();
+}
+
+function confirmReinforcementCheck() {
+  lastReinforcementCheckISO = new Date().toISOString();
+  addJournal("Nachforderung geprüft", "Erinnerung bestätigt");
+  renderResult();
+}
+
+function getOperationalReminders() {
+  const reminders = [];
+  const lageMin = minutesSinceISO(lastSituationReviewISO);
+  const nachMin = minutesSinceISO(lastReinforcementCheckISO);
+
+  if (lageMin >= 15) {
+    reminders.push({
+      type: "lage",
+      text: "Lageupdate fällig: Lage, Auftrag, Mittel, Gefahren und Abschnittsbildung überprüfen.",
+      age: lageMin
+    });
+  }
+
+  if (nachMin >= 10) {
+    const warnings = getTacticalWarnings ? getTacticalWarnings() : [];
+    const asWarnings = getASWarnings ? getASWarnings() : [];
+    if (warnings.length || asWarnings.length || (typeof answers !== "undefined" && answers.length)) {
+      reminders.push({
+        type: "nachforderung",
+        text: "Nachforderung prüfen: Reichen Mittel, AS-Trupps, Wasser, Spezialmittel und Führung weiterhin aus?",
+        age: nachMin
+      });
+    }
+  }
+
+  return reminders;
+}
+
+function renderReminderModule() {
+  const reminders = getOperationalReminders();
+  if (!reminders.length) return "";
+
+  return '<div id="sec-erinnerungen" class="card anchor-spacer"><h2>⏱️ Erinnerungen / Warnlogik</h2>' +
+    reminders.map(r => '<div class="reminder-box"><b>⚠️ ' + esc(r.text) + '</b><br><span class="small">seit ' + r.age + ' min nicht bestätigt</span><br>' +
+      (r.type === "lage" ? '<button onclick="confirmSituationReview()">Lageupdate bestätigt</button>' : '<button onclick="confirmReinforcementCheck()">Nachforderung geprüft</button>') +
+      '</div>').join("") +
+    '</div>';
+}
+
+function setupReminderTimer() {
+  if (reminderInterval) return;
+  reminderInterval = setInterval(() => {
+    if (document.getElementById("app") && currentModule) renderResult();
+  }, 60000);
+}
+
+function getASWarnings() {
+  const list = [];
+  const teams = getASTeams();
+  const active = teams.filter(t => t.status === "im Einsatz" || t.status === "Rückzug");
+  const emergency = teams.filter(t => t.status === "Notfall");
+  const retreat = teams.filter(t => t.status === "Rückzug");
+
+  if (!teams.length) return list;
+
+  if (asMonitor === "EL" && active.length > 0) {
+    list.push("AS-Überwachung liegt aktuell beim EL. Bei genügend Personal Übergabe prüfen.");
+  }
+
+  active.forEach(t => {
+    const mins = asElapsedMinutes(t);
+    if (mins >= 20) {
+      list.push((t.name || "AS-Trupp") + ": Einsatzdauer " + mins + " Minuten. Rückmeldung, Atemluft und Rückzug prüfen.");
+    } else if (mins >= 15) {
+      list.push((t.name || "AS-Trupp") + ": Einsatzdauer " + mins + " Minuten. Eng überwachen.");
+    }
+  });
+
+  if (retreat.length) {
+    list.push("AS-Trupp im Rückzug: Rückzugsweg, Vollzähligkeit und Ablösung prüfen.");
+  }
+
+  if (emergency.length) {
+    list.push("AS-NOTFALL markiert: Rettungstrupp, Sanität, Abschnittsführung und Rückmeldung sofort koordinieren.");
+  }
+
+  return list;
+}
+
+function setASTeamStatusFromMonitor(id, status) {
+  const c = crews.find(x => x.id === id);
+  if (!c) return;
+
+  if (status === "im Einsatz") {
+    const current = String(c.pressure || "").trim();
+    const value = askBar("Anfangsdruck bei Einsatzbeginn erfassen", current, true);
+    if (value === null || value === false) return;
+    c.pressure = value;
+    if (!c.entryTimeISO || c.status !== "im Einsatz") {
+      c.entryTimeISO = new Date().toISOString();
+      c.created = nowTime();
+    }
+    addJournal("AS-Anfangsdruck", (c.name || "AS-Trupp") + " / Anfangsdruck: " + formatBar(c.pressure));
+  }
+
+  if (status === "zurück") {
+    completeASTeam(id);
+    return;
+  }
+
+  c.status = status;
+  c.updated = nowTime();
+  if (!c.entryTimeISO) c.entryTimeISO = new Date().toISOString();
+
+  if (status === "Notfall") {
+    addJournal("AS-NOTFALL", (c.name || "AS-Trupp") + " / " + (c.task || c.note || "-"));
+  } else {
+    addJournal("AS-Status", (c.name || "AS-Trupp") + " → " + status);
+  }
+  renderResult();
+}
+
+function editASDetails(id) {
+  const c = crews.find(x => x.id === id);
+  if (!c) return;
+  const task = prompt("Auftrag / Einsatzort:", c.task || c.note || "");
+  if (task === null) return;
+  const pressure = askBar("Startdruck / Restdruck / Reserve", c.pressure || "", false);
+  if (pressure === null || pressure === false) return;
+  const note = prompt("Notiz / Rückmeldung:", c.asNote || "");
+  if (note === null) return;
+  c.task = task;
+  c.pressure = pressure;
+  c.asNote = note;
+  c.updated = nowTime();
+  if (!c.entryTimeISO) c.entryTimeISO = new Date().toISOString();
+  addJournal("AS-Details", (c.name || "AS-Trupp") + " / Auftrag: " + (task || "-") + " / Druck: " + (pressure || "-"));
+  renderResult();
+}
+
+
+function updateASRestPressure(id) {
+  const c = crews.find(x => x.id === id);
+  if (!c) return;
+  const value = askBar("Gemeldeten Restdruck erfassen", c.restPressure || c.pressure || "", true);
+  if (value === null || value === false) return;
+  c.restPressure = value;
+  c.lastPressureTime = nowTime();
+  c.updated = nowTime();
+  addJournal("AS-Restdruck", (c.name || "AS-Trupp") + " / Restdruck: " + formatBar(c.restPressure));
+  renderResult();
+}
+
+function completeASTeam(id) {
+  const c = crews.find(x => x.id === id);
+  if (!c) return;
+  const value = askBar("Enddruck bei Rückkehr erfassen", c.endPressure || c.restPressure || "", true);
+  if (value === null || value === false) return;
+  c.endPressure = value;
+  c.status = "zurück";
+  c.backTime = nowTime();
+  c.updated = nowTime();
+  addJournal("AS-Trupp zurück", (c.name || "AS-Trupp") + " / Enddruck: " + formatBar(c.endPressure));
+  renderResult();
+}
+
+function asStatusButtonClass(current, expected) {
+  return current === expected ? 'func-active' : '';
+}
+
+
+
+function getCriticalASWarnings() {
+  const critical = [];
+  const teams = getASTeams ? getASTeams() : [];
+
+  teams.forEach(t => {
+    const name = t.name || "AS-Trupp";
+    const status = t.status || "";
+
+    if (status === "Notfall") {
+      critical.push(name + ": AS-NOTFALL markiert. Rettungstrupp, Sanität, Rückmeldung und Abschnittsführung sofort koordinieren.");
+    }
+
+    const rest = parsePressureValue(t.restPressure || t.pressure);
+    if (rest !== null && rest < 60 && status !== "zurück") {
+      critical.push(name + ": kritischer Restdruck " + rest + " bar. Rückzug / Rettung / Rückmeldung sofort prüfen.");
+    }
+
+    if ((status === "im Einsatz" || status === "Rückzug") && asElapsedMinutes(t) >= 15) {
+      critical.push(name + ": Einsatzdauer " + asElapsedMinutes(t) + " Minuten. Atemluft, Rückzugsweg und Ablösung sofort prüfen.");
+    }
+  });
+
+  return critical;
+}
+
+function hasCriticalASWarning() {
+  return getCriticalASWarnings().length > 0;
+}
+
+
+
+function normalizeBar(value) {
+  const match = String(value || "").match(/\d+/);
+  return match ? String(parseInt(match[0], 10)) : "";
+}
+
+function formatBar(value) {
+  const n = normalizeBar(value);
+  return n ? n + " bar" : "-";
+}
+
+function askBar(title, currentValue, required) {
+  let current = normalizeBar(currentValue);
+  let value = prompt(title + " (nur Zahl, Einheit bar wird automatisch ergänzt):", current);
+  if (value === null) return null;
+  value = normalizeBar(value);
+  if (required && !value) {
+    alert("Bitte einen Zahlenwert eingeben. Die Einheit bar wird automatisch ergänzt.");
+    return false;
+  }
+  return value;
+}
+
+function getASEmergencyTeams() {
+  return (getASTeams ? getASTeams() : []).filter(t => (t.status || "") === "Notfall");
+}
+
+function acknowledgeASEmergency(id) {
+  const t = crews.find(x => x.id === id);
+  if (!t) return;
+  t.asEmergencyAcknowledged = true;
+  t.updated = nowTime();
+  addJournal("AS-Notfall bestätigt", (t.name || "AS-Trupp"));
+  renderResult();
+}
+
+function clearASEmergency(id) {
+  const t = crews.find(x => x.id === id);
+  if (!t) return;
+  if (!confirm("AS-Notfallstatus wirklich aufheben?")) return;
+  t.status = "Rückzug";
+  t.updated = nowTime();
+  t.asEmergencyAcknowledged = false;
+  addJournal("AS-Notfall aufgehoben", (t.name || "AS-Trupp"));
+  renderResult();
+}
+
+function renderASEmergencyMode() {
+  const emergencyTeams = getASEmergencyTeams();
+  if (!emergencyTeams.length) return "";
+
+  return '<div class="as-emergency-mode">' +
+    '<h2>🚨 AS-NOTFALLMODUS AKTIV</h2>' +
+    '<p><b>Sofortmassnahmen:</b></p>' +
+    '<ul class="as-emergency-list">' +
+      '<li>Rettungstrupp vorbereiten / einsetzen</li>' +
+      '<li>letzten bekannten Standort bestätigen</li>' +
+      '<li>letzten Restdruck prüfen</li>' +
+      '<li>Rückzugsweg sichern</li>' +
+      '<li>Sanität / Einsatzleitung informieren</li>' +
+    '</ul>' +
+    emergencyTeams.map(t => 
+      '<div class="as-critical-warning">' +
+      '<b>🚨 ' + esc(t.name || "AS-Trupp") + '</b><br>' +
+      '<span class="small">Auftrag:</span> ' + esc(t.task || t.note || "-") + '<br>' +
+      '<span class="small">Letzter Restdruck:</span> ' + formatBar(t.restPressure || t.pressure) + '<br>' +
+      '<span class="small">Laufzeit:</span> ' + asElapsedMinutes(t) + ' min<br>' +
+      '<span class="small">Status:</span> ' + esc(t.status || "-") + '<br>' +
+      '<span class="small">Letzte Aktualisierung:</span> ' + esc(t.updated || t.created || "-") + '<br><br>' +
+      '<button onclick="acknowledgeASEmergency(' + t.id + ')">' + (t.asEmergencyAcknowledged ? 'Bestätigt ✓' : 'Notfall bestätigen') + '</button> ' +
+      '<button onclick="clearASEmergency(' + t.id + ')">Notfall aufheben</button>' +
+      '</div>'
+    ).join("") +
+  '</div>';
+}
+
+function renderASMonitoring() {
+  const teams = getASTeams();
+  if (!teams.length) return "";
+
+  if (!asTimerInterval) {
+    asTimerInterval = setInterval(() => {
+      if (document.getElementById("sec-as")) renderResult();
+    }, 60000);
+  }
+
+  const warnings = getASWarnings();
+  const criticalWarnings = getCriticalASWarnings();
+  const activeTeams = teams.filter(t => t.status !== "zurück");
+  const completedTeams = teams.filter(t => t.status === "zurück");
+
+  function renderASCard(c, completed) {
+    const status = c.status || "im Einsatz";
+    const cls = completed ? "as-completed-card" : (status === "Notfall" ? "as-emergency-card" : ("as-active-card " + asWarningClass(c)));
+    if (!c.entryTimeISO) c.entryTimeISO = new Date().toISOString();
+
+    return '<div class="as-monitor-box ' + cls + '">' +
+      '<b>' + esc(c.name || "AS-Trupp") + '</b> <span class="badge">' + esc(status) + '</span><br>' +
+      '<span class="small">Auftrag:</span> ' + esc(c.task || c.note || "-") + '<br>' +
+      '<span class="small">Anfangsdruck:</span> ' + formatBar(c.pressure) + '<br>' +
+      '<span class="small">Letzter Restdruck:</span> ' + formatBar(c.restPressure) + (c.lastPressureTime ? ' <span class="small">(' + esc(c.lastPressureTime) + ')</span>' : '') + '<br>' +
+      (completed ? '<span class="small">Enddruck:</span> <b>' + formatBar(c.endPressure) + '</b><br>' : '') +
+      '<span class="small">Laufzeit:</span> <b>' + asElapsedMinutes(c) + ' min</b><br>' +
+      (c.asNote ? '<span class="small">Notiz:</span> ' + esc(c.asNote) + '<br>' : '') +
+      '<br><div class="row">' +
+        (completed ?
+          '<button onclick="editASDetails(' + c.id + ')">Details</button>' :
+          '<button class="' + asStatusButtonClass(status, "bereit") + '" onclick="setASTeamStatusFromMonitor(' + c.id + ', &quot;bereit&quot;)">bereit</button>' +
+          '<button class="' + asStatusButtonClass(status, "im Einsatz") + '" onclick="setASTeamStatusFromMonitor(' + c.id + ', &quot;im Einsatz&quot;)">im Einsatz</button>' +
+          '<button class="' + asStatusButtonClass(status, "Rückzug") + '" onclick="setASTeamStatusFromMonitor(' + c.id + ', &quot;Rückzug&quot;)">Rückzug</button>' +
+          '<button onclick="updateASRestPressure(' + c.id + ')">Restdruck melden</button>' +
+          '<button onclick="setASTeamStatusFromMonitor(' + c.id + ', &quot;zurück&quot;)">zurück</button>' +
+          '<button class="' + (status === "Notfall" ? "func-active" : "func-warning") + '" onclick="setASTeamStatusFromMonitor(' + c.id + ', &quot;Notfall&quot;)">Notfall</button>' +
+          '<button onclick="editASDetails(' + c.id + ')">Details</button>'
+        ) +
+      '</div></div>';
+  }
+
+  return '<div id="sec-as" class="card anchor-spacer"><h2>🫁 Atemschutzüberwachung</h2>' + renderASEmergencyMode() +
+    '<p class="small">In der Anfangsphase führt standardmässig der EL die AS-Überwachung. Bei genügend Personal kann sie übergeben werden.</p>' +
+    '<div class="as-monitor-box"><h3>Verantwortung</h3>' +
+      '<p><b>AS-Truppüberwachung:</b> ' + esc(asMonitor) + '</p>' +
+      '<button onclick="setASMonitor()">Überwachung übergeben / ändern</button>' +
+    '</div>' +
+    (criticalWarnings.length ? '<h3>🚨 Kritische AS-Hinweise</h3>' + criticalWarnings.map(w => '<div class="as-critical-warning">🚨 ' + esc(w) + '</div>').join("") : '') +
+    (warnings.length ? '<h3>AS-Warnhinweise</h3>' + warnings.map(w => '<div class="as-warning"><b>⚠️ ' + esc(w) + '</b></div>').join("") : '<div class="as-ok"><b>Keine AS-Warnhinweise erkannt.</b></div>') +
+    '<h3>Aktive AS-Trupps</h3>' +
+    (activeTeams.length ? activeTeams.map(c => renderASCard(c, false)).join("") : '<p class="small">Keine aktiven AS-Trupps.</p>') +
+    '<h3>Zurück / abgeschlossen</h3>' +
+    (completedTeams.length ? completedTeams.map(c => renderASCard(c, true)).join("") : '<p class="small">Noch keine zurückgemeldeten AS-Trupps.</p>') +
+    '</div>';
+}
+
+function getVisibleCrewsForTruppOverview() {
+  return crews.filter(c => !(isASTeam(c) && c.status === "zurück"));
+}
+
+function crewStatusButtonClass(current, expected) {
+  return current === expected ? 'func-active' : '';
+}
+
+function renderCrewManagement() {
+  const warnings = safetyWarnings();
+  return '<div id="sec-trupps" class="card anchor-spacer"><h2>Trupp- & Atemschutzführung</h2>' +
+    '<div class="grid"><div><label class="small">Truppname</label><input id="crewName" class="input" placeholder="z.B. AS1, Rettung 1"></div>' +
+    '<div><label class="small">Auftrag</label><input id="crewTask" class="input" placeholder="z.B. Innenangriff 1. OG"></div>' +
+    '<div><label class="small">Startdruck / Reserve</label><input id="crewPressure" class="input" type="number" inputmode="numeric" min="0" step="1" placeholder="z.B. 300"></div></div>' +
+    '<button onclick="addCrew()">Trupp hinzufügen</button>' +
+    (warnings.length ? '<div class="card safety"><h3>Sicherheitswarnungen</h3><ul>' + warnings.map(w => '<li>' + esc(w) + '</li>').join("") + '</ul></div>' : '') +
+    '<h3>Aktive Truppübersicht</h3>' +
+    (getVisibleCrewsForTruppOverview().length ? getVisibleCrewsForTruppOverview().map(c => '<div class="crew"><b>' + esc(c.name) + '</b> <span class="badge ' + statusClass(c.status) + '">' + esc(c.status) + '</span><br>' +
+      '<span class="small">Auftrag:</span> ' + esc(c.task) + '<br><span class="small">Druck/Reserve:</span> ' + esc(c.pressure) + '<br>' +
+      '<span class="small">Erfasst:</span> ' + esc(c.created) + ' · <span class="small">Update:</span> ' + esc(c.updated) + '<br><br>' +
+      '<div class="row"><button onclick="setCrewStatus(' + c.id + ', \'bereit\')">bereit</button><button onclick="setCrewStatus(' + c.id + ', \'im Einsatz\')">im Einsatz</button><button onclick="setCrewStatus(' + c.id + ', \'Rückzug\')">Rückzug</button><button onclick="setCrewStatus(' + c.id + ', \'Notfall\')">Notfall</button><button onclick="removeCrew(' + c.id + ')">entfernen</button></div></div>').join("") : '<p class="small">Noch keine Trupps erfasst.</p>') +
+    '</div>';
+}
+function renderSections() {
+  return '<div id="sec-abschnitte" class="card anchor-spacer"><h2>Einsatzabschnitte</h2>' +
+    '<div class="grid"><div><label class="small">Abschnitt</label><input id="sectionName" class="input" placeholder="z.B. Brand, Rettung, Wasser"></div>' +
+    '<div><label class="small">Verantwortlich</label><input id="sectionLead" class="input" placeholder="z.B. Lt Müller"></div></div>' +
+    '<button onclick="addSection()">Abschnitt hinzufügen</button>' +
+    (sections.length ? sections.map(s => '<div class="crew"><b>' + esc(s.name) + '</b><br><span class="small">Verantwortlich:</span> ' + esc(s.lead) + '<br><span class="small">Seit:</span> ' + esc(s.created) + '<br><br><button onclick="removeSection(' + s.id + ')">entfernen</button></div>').join("") : '<p class="small">Noch keine Abschnitte erfasst.</p>') +
+    '</div>';
+}
+
+function exportRapportText() {
+  const mod = modules[currentModule], s = score(), r = riskClass(s), rec = mod.recommendation;
+  let lines = [];
+  lines.push("FKS Einsatzentscheidungs-App – Einsatzrapport");
+  lines.push("Idee und Umsetzung: Yannick Boehrer");
+  lines.push("Start: " + (incidentStart || "-"));
+  lines.push("Rapport erstellt: " + nowTime());
+  lines.push("");
+  lines.push("Modul: " + mod.title);
+  lines.push("Lagebewertung: " + r[1] + " / Risikowert: " + s);
+  lines.push("");
+  lines.push("Entscheidungspfad:");
+  answers.forEach(a => lines.push("- " + a.question + " " + a.value));
+  lines.push("");
+  lines.push("Taktikvorschlag:");
+  lines.push(rec.tactic);
+  lines.push("");
+  lines.push("Automatische Nachforderungsempfehlungen:");
+  autoCallRecommendations().forEach(c => lines.push("- " + c.prio + " / " + c.what + " / Warum: " + c.why + " / Umsetzung: " + c.action));
+  if (!autoCallRecommendations().length) lines.push("- keine automatischen Nachforderungen erkannt");
+  lines.push("");
+  lines.push("Auftragsboard:");
+  tasks.forEach(t => lines.push("- " + t.title + " / Verantwortlich: " + t.owner + " / Priorität: " + t.prio + " / Status: " + t.status));
+  if (!tasks.length) lines.push("- keine Aufträge erfasst");
+  lines.push("");
+  lines.push("Zeitachse:");
+  timeline.forEach(t => lines.push("- [" + t.time + "] " + t.text));
+  if (!timeline.length) lines.push("- keine Zeitachse vorhanden");
+  lines.push("");
+  lines.push("Truppübersicht:");
+  crews.forEach(c => lines.push("- " + c.name + " / " + c.status + " / Auftrag: " + c.task + " / Druck: " + c.pressure + " / Update: " + c.updated));
+  if (!crews.length) lines.push("- keine Trupps erfasst");
+  lines.push("");
+  lines.push("Einsatzabschnitte:");
+  sections.forEach(s => lines.push("- " + s.name + " / Verantwortlich: " + s.lead + " / Seit: " + s.created));
+  if (!sections.length) lines.push("- keine Abschnitte erfasst");
+  lines.push("");
+  lines.push("Druckleitungen:");
+  pressureLines.forEach(l => lines.push("- " + pressureLineLabel(l) + " / Länge: " + pressureLineLengthMeters(l) + " m / Punkte: " + (l.points ? l.points.length : 0) + " / " + (l.time || "")));
+  if (!pressureLines.length) lines.push("- keine Druckleitungen");
+  lines.push("");
+  lines.push("Kartenflächen:");
+  mapAreas.forEach(a => lines.push("- " + markerTypeText(a.type) + " / " + a.label + " / Fläche: " + formatArea(a) + " / SW: " + a.south.toFixed(6) + " / " + a.west.toFixed(6) + " / NE: " + a.north.toFixed(6) + " / " + a.east.toFixed(6) + " / " + a.time));
+  if (!mapAreas.length) lines.push("- keine Kartenflächen gesetzt");
+  lines.push("");
+  lines.push("Kartenmarker:");
+  mapMarkers.forEach(m => lines.push("- " + markerTypeText(m.type) + " / " + m.label + " / Koordinaten: " + m.lat.toFixed(6) + " / " + m.lng.toFixed(6) + " / " + m.time));
+  if (!mapMarkers.length) lines.push("- keine Kartenmarker gesetzt");
+  lines.push("");
+  lines.push("Atemschutzüberwachung:");
+  lines.push("- Verantwortlich: " + asMonitor);
+  getASTeams().forEach(t => lines.push("- " + (t.name || "AS-Trupp") + " / " + (t.status || "-") + " / Auftrag: " + (t.task || t.note || "-") + " / Anfangsdruck: " + formatBar(t.pressure) + " / Restdruck: " + formatBar(t.restPressure) + " / Enddruck: " + formatBar(t.endPressure) + " / Laufzeit: " + asElapsedMinutes(t) + " min"));
+  if (!getASTeams().length) lines.push("- keine AS-Trupps erfasst");
+  lines.push("");
+  lines.push("Kritische AS-Hinweise:");
+  getCriticalASWarnings().forEach(w => lines.push("- " + w));
+  if (!getCriticalASWarnings().length) lines.push("- keine kritischen AS-Hinweise");
+  lines.push("");
+  lines.push("Warn- und Erinnerungslogik:");
+  const reminders = getOperationalReminders();
+  reminders.forEach(r => lines.push("- " + r.text + " / seit " + r.age + " min"));
+  if (!reminders.length) lines.push("- keine offenen Erinnerungen");
+  lines.push("");
+  lines.push("Journal:");
+  journal.forEach(j => lines.push("- [" + j.time + "] " + j.type + ": " + j.text));
+  lines.push("");
+  lines.push("Freie Notiz:");
+  lines.push(freeNote || "-");
+  const blob = new Blob([lines.join("\n")], { type:"text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; a.download = "Einsatzrapport_FKS_App.txt"; a.click();
+  URL.revokeObjectURL(url);
+}
+
+
+function prioClass(prio) {
+  if (prio === "kritisch") return "prio-red";
+  if (prio === "hoch") return "prio-orange";
+  if (prio === "mittel") return "prio-yellow";
+  return "prio-green";
+}
+
+function renderBoard() {
+  const dangers = collectDangers ? collectDangers() : [];
+  return '<div id="sec-lageboard" class="card anchor-spacer"><h2>Live-Lageboard</h2>' +
+    '<div class="board">' +
+      '<div class="card"><h3>Gefahrenübersicht</h3>' +
+      (dangers.length ? dangers.map(d => '<div class="danger"><b>' + esc(d) + '</b></div>').join("") : '<p class="small">Keine kritischen Gefahren markiert.</p>') +
+      '</div>' +
+      '<div class="card"><h3>Führungsübersicht</h3>' +
+      '<p><b>Trupps:</b> ' + crews.length + '</p>' +
+      '<p><b>Abschnitte:</b> ' + sections.length + '</p>' +
+      '<p><b>Aufträge:</b> ' + tasks.length + '</p>' +
+      '<p><b>Offen:</b> ' + tasks.filter(t => t.status === "offen").length + '</p>' +
+      '<p><b>Laufend:</b> ' + tasks.filter(t => t.status === "läuft").length + '</p>' +
+      '</div>' +
+    '</div></div>';
+}
+
+function renderTasks() {
+  return '<div id="sec-auftraege" class="card anchor-spacer"><h2>Auftrags- & Prioritätenboard</h2>' +
+    '<div class="grid">' +
+      '<div><label class="small">Auftrag</label><input id="taskTitle" class="input" placeholder="z.B. Menschenrettung OG"></div>' +
+      '<div><label class="small">Verantwortlich</label><input id="taskOwner" class="input" placeholder="z.B. AS1 / Polizei"></div>' +
+      '<div><label class="small">Priorität</label><select id="taskPrio" class="input"><option>kritisch</option><option>hoch</option><option selected>mittel</option><option>erledigt</option></select></div>' +
+    '</div>' +
+    '<button onclick="addTask()">Auftrag hinzufügen</button>' +
+    (tasks.length ? tasks.map(t => '<div class="task ' + prioClass(t.prio) + '"><b>' + esc(t.title) + '</b><br>' +
+      '<span class="small">Verantwortlich:</span> ' + esc(t.owner) + '<br>' +
+      '<span class="small">Priorität:</span> ' + esc(t.prio) + '<br>' +
+      '<span class="small">Status:</span> ' + esc(t.status) + '<br>' +
+      '<span class="small">Erstellt:</span> ' + esc(t.created) + '<br><br>' +
+      '<div class="row">' +
+      '<button onclick="setTaskStatus(' + t.id + ', &quot;offen&quot;)">offen</button>' +
+      '<button onclick="setTaskStatus(' + t.id + ', &quot;läuft&quot;)">läuft</button>' +
+      '<button onclick="setTaskStatus(' + t.id + ', &quot;erledigt&quot;)">erledigt</button>' +
+      '<button onclick="removeTask(' + t.id + ')">entfernen</button>' +
+      '</div></div>').join("") : '<p class="small">Noch keine Aufträge erfasst.</p>') +
+    '</div>';
+}
+
+
+
+function resetTacticalState() {
+  tacticalState = {
+    asTrupp:false,
+    sicherungstrupp:false,
+    wasser:false,
+    adl:false,
+    rv:false,
+    abc:false,
+    dekon:false,
+    fuehrung:false,
+    rd:false,
+    polizei:false,
+    mannschaft:"unbekannt"
+  };
+}
+
+function toggleTactical(key) {
+  tacticalState[key] = !tacticalState[key];
+  addJournal("Taktische Mittelprüfung", key + ": " + (tacticalState[key] ? "aktiv" : "deaktiviert"));
+  renderResult();
+}
+
+function setCrewSize(size) {
+  tacticalState.mannschaft = size;
+  addJournal("Mannschaftsgrösse", size);
+  renderResult();
+}
+
+function getTacticalWarnings() {
+  const warnings = [];
+  const moduleName = currentModule || "";
+
+  if (moduleName === "brand") {
+    if (tacticalState.asTrupp && !tacticalState.sicherungstrupp) {
+      warnings.push("Innenangriff ohne Sicherungstrupp markiert.");
+    }
+    if (!tacticalState.wasser) {
+      warnings.push("Keine Wasserversorgung markiert.");
+    }
+  }
+
+  if (moduleName === "vu") {
+    if (!tacticalState.rv) {
+      warnings.push("Keine technischen Rettungsmittel markiert.");
+    }
+  }
+
+  if (moduleName === "gefahrgut") {
+    if (!tacticalState.abc) {
+      warnings.push("Keine ABC-Fachmittel markiert.");
+    }
+    if (!tacticalState.dekon) {
+      warnings.push("Keine Dekon-Möglichkeit markiert.");
+    }
+  }
+
+  return warnings;
+}
+
+function renderTacticalModule() {
+  const warnings = getTacticalWarnings();
+
+  return '<div id="sec-mittel" class="card anchor-spacer"><h2>Taktische Mittelprüfung</h2>' +
+    '<p class="small">Keine Personal- oder Fahrzeugverwaltung. Nur schnelle taktische Verfügbarkeitsprüfung für den Einsatzleiter.</p>' +
+
+    '<div class="tactical-grid">' +
+
+    '<div class="tactical-box"><h3>Sicherheitsrelevante Mittel</h3>' +
+      tacticalToggle("AS-Trupp verfügbar", "asTrupp") +
+      tacticalToggle("Sicherungstrupp bereit", "sicherungstrupp") +
+      tacticalToggle("Wasserversorgung vorhanden", "wasser") +
+      tacticalToggle("Hubrettung / ADL", "adl") +
+      tacticalToggle("Rettungsdienst vor Ort", "rd") +
+      tacticalToggle("Polizei vor Ort", "polizei") +
+    '</div>' +
+
+    '<div class="tactical-box"><h3>Spezialmittel</h3>' +
+      tacticalToggle("Rüst-/Technische Rettung", "rv") +
+      tacticalToggle("ABC-Fachmittel", "abc") +
+      tacticalToggle("Dekon vorhanden", "dekon") +
+      tacticalToggle("Führungsunterstützung", "fuehrung") +
+    '</div>' +
+
+    '<div class="tactical-box"><h3>Grobe Mannschaftsgrösse</h3>' +
+      crewButton("unbekannt", "unbekannt") +
+      crewButton("klein (<10)", "klein") +
+      crewButton("mittel (10–25)", "mittel") +
+      crewButton("gross (>25)", "gross") +
+    '</div>' +
+
+    '</div>' +
+    '</div>';
+}
+
+function renderTacticalHintsModule() {
+  const warnings = getTacticalWarnings();
+  if (!warnings.length) return '';
+  return '<div id="sec-hinweise" class="card anchor-spacer"><h2>❗ Taktische Hinweise</h2>' +
+    '<p class="small">Automatisch erkannt aus taktischer Mittelprüfung und Einsatzart.</p>' +
+    warnings.map(w => '<div class="warnbox"><b>⚠️ ' + esc(w) + '</b></div>').join("") +
+    '</div>';
+}
+
+function tacticalToggle(label, key) {
+  return '<div class="checkline"><button class="' + (tacticalState[key] ? 'func-active' : '') + '" onclick="toggleTactical(\'' + key + '\')">' + (tacticalState[key] ? '✓ ' : '') + label + '</button></div>';
+}
+
+function crewButton(label, value) {
+  return '<div class="checkline"><button class="' + (tacticalState.mannschaft === value ? 'func-active' : '') + '" onclick="setCrewSize(\'' + value + '\')">' + label + '</button></div>';
+}
+
+let activeSectionId = "sec-top";
+let activeUser = null;
+let userConfirmedThisSession = false;
+let quickNavManualLockUntil = 0;
+let quickNavScrollSpyTimer = null;
+
+function setActiveQuickNav(id) {
+  activeSectionId = id;
+  const buttons = document.querySelectorAll(".quicknav button");
+  buttons.forEach(btn => {
+    const isActive = btn.getAttribute("data-target") === id;
+    btn.classList.toggle("nav-active", isActive);
+    if (isActive) {
+      btn.setAttribute("data-active", "true");
+    } else {
+      btn.removeAttribute("data-active");
+    }
+  });
+}
+
+function jumpToSection(id) {
+  ensureSectionIds();
+  activeSectionId = id;
+  quickNavManualLockUntil = Date.now() + 900;
+  setActiveQuickNav(id);
+
+  if (id === "sec-top") {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  const textMap = {
+    "sec-mittel": "Taktische Mittelprüfung",
+    "sec-as": "Atemschutzüberwachung",
+    "sec-hinweise": "Taktische Hinweise",
+    "sec-karte": "GPS-Landkarte",
+    "sec-nachforderung": "Automatische Nachforderungsempfehlung",
+    "sec-trupps": "Trupp- & Atemschutzführung",
+    "sec-abschnitte": "Einsatzabschnitte",
+    "sec-journal": "Einsatzjournal",
+    "sec-entscheidungspfad": "Entscheidungspfad / Einsatznotiz",
+    "sec-speicher": "Gespeicherte Einsätze"
+  };
+
+  let el = document.getElementById(id);
+
+  if (!el && textMap[id]) {
+    const cards = Array.from(document.querySelectorAll(".card"));
+    el = cards.find(c => {
+      const h = c.querySelector("h2,h3");
+      return h && h.textContent && h.textContent.includes(textMap[id]);
+    }) || cards.find(c => c.textContent && c.textContent.includes(textMap[id]));
+  }
+
+  if (el) {
+    const quicknav = document.querySelector(".quicknav");
+    const offset = quicknav ? quicknav.getBoundingClientRect().height + 8 : 95;
+    const top = el.getBoundingClientRect().top + window.pageYOffset - offset;
+    window.scrollTo({ top, behavior: "smooth" });
+    setTimeout(() => {
+      setActiveQuickNav(id);
+      quickNavManualLockUntil = 0;
+      updateActiveQuickNavFromScroll();
+    }, 950);
+  }
+}
+
+function renderQuickNav() {
+  return '<div class="quicknav"><div class="quicknav-inner">' +
+    '<button data-target="sec-top" onclick="jumpToSection(\'sec-top\')">⬆️ Oben</button>' +
+    
+    '<button data-target="sec-lageboard" onclick="jumpToSection(\'sec-lageboard\')">📊 Lage</button>' +
+    (getOperationalReminders().length ? '<button data-target="sec-erinnerungen" class="func-warning" onclick="jumpToSection(\'sec-erinnerungen\')">⏱️ Warn</button>' : '') +
+    '<button data-target="sec-mittel" onclick="jumpToSection(\'sec-mittel\')">🚒 Mittel</button>' +
+    (getASTeams().length ? '<button data-target="sec-as" class="' + (hasCriticalASWarning() ? 'as-alert' : '') + '" onclick="jumpToSection(\'sec-as\')">🫁 AS</button>' : '') +
+    (getASEmergencyTeams().length ? '<button data-target="sec-as" class="as-alert" onclick="jumpToSection(\'sec-as\')">🚨 AS-NF</button>' : '') +
+    (getTacticalWarnings().length ? '<button data-target="sec-hinweise" class="func-warning" onclick="jumpToSection(\'sec-hinweise\')">❗ Hinweise</button>' : '') +
+    '<button data-target="sec-karte" onclick="jumpToSection(\'sec-karte\')">🗺️ Karte</button>' +
+    '<button data-target="sec-nachforderung" onclick="jumpToSection(\'sec-nachforderung\')">📟 Nachforderung</button>' +
+    '<button data-target="sec-auftraege" onclick="jumpToSection(\'sec-auftraege\')">✅ Aufträge</button>' +
+    '<button data-target="sec-trupps" onclick="jumpToSection(\'sec-trupps\')">👨‍🚒 Trupps</button>' +
+    '<button data-target="sec-abschnitte" onclick="jumpToSection(\'sec-abschnitte\')">📍 Abschnitte</button>' +
+    '<button data-target="sec-journal" onclick="jumpToSection(\'sec-journal\')">📝 Journal</button>' +
+    '<button data-target="sec-entscheidungspfad" onclick="jumpToSection(\'sec-entscheidungspfad\')">⚙️ Pfad</button>' +
+    '</div></div>';
+}
+
+
+let sectionObserver = null;
+
+
+function updateActiveQuickNavFromScroll() {
+  if (Date.now() < quickNavManualLockUntil) return;
+
+  ensureSectionIds();
+
+  const ids = [
+    "sec-lageboard",
+    "sec-mittel",
+    "sec-as",
+    "sec-hinweise",
+    "sec-karte",
+    "sec-nachforderung",
+    "sec-auftraege",
+    "sec-trupps",
+    "sec-abschnitte",
+    "sec-journal",
+    "sec-entscheidungspfad"
+  ];
+
+  const quicknav = document.querySelector(".quicknav");
+  const lineY = quicknav ? quicknav.getBoundingClientRect().bottom + 20 : 115;
+
+  let current = "sec-top";
+
+  // 1) Exaktes Modul unter der Linie direkt unter der Schnellwahl
+  for (const id of ids) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    const r = el.getBoundingClientRect();
+    if (r.top <= lineY && r.bottom >= lineY) {
+      current = id;
+      break;
+    }
+  }
+
+  // 2) Falls zwischen Modulen: nächstes sichtbares Modul von oben
+  if (current === "sec-top" && window.scrollY > 80) {
+    let best = null;
+    let bestTop = Infinity;
+    ids.forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      if (r.bottom > lineY && r.top < window.innerHeight && r.top < bestTop) {
+        bestTop = r.top;
+        best = id;
+      }
+    });
+    if (best) current = best;
+  }
+
+  setActiveQuickNav(current);
+}
+
+function setupQuickNavObserver() {
+  if (sectionObserver) {
+    sectionObserver.disconnect();
+    sectionObserver = null;
+  }
+
+  ensureSectionIds();
+
+  if (!window.__fksQuickNavScrollSpyInstalled) {
+    window.__fksQuickNavScrollSpyInstalled = true;
+
+    const scheduleUpdate = () => {
+      if (quickNavScrollSpyTimer) return;
+      quickNavScrollSpyTimer = setTimeout(() => {
+        quickNavScrollSpyTimer = null;
+        updateActiveQuickNavFromScroll();
+      }, 60);
+    };
+
+    window.addEventListener("scroll", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", scheduleUpdate, { passive: true });
+  }
+
+  setTimeout(updateActiveQuickNavFromScroll, 120);
+  setTimeout(updateActiveQuickNavFromScroll, 450);
+}
+
+
+
+const INCIDENT_STORAGE_KEY = "fks_el_saved_incidents_v1";
+
+function getSavedIncidents() {
+  try {
+    return JSON.parse(localStorage.getItem(INCIDENT_STORAGE_KEY) || "[]");
+  } catch (e) {
+    return [];
+  }
+}
+
+function setSavedIncidents(list) {
+  localStorage.setItem(INCIDENT_STORAGE_KEY, JSON.stringify(list));
+}
+
+function buildIncidentSnapshot() {
+  return {
+    id: Date.now(),
+    savedAt: new Date().toISOString(),
+    savedAtText: nowTime(),
+    activeUser: activeUser,
+    module: currentModule,
+    moduleTitle: (modules[currentModule] && modules[currentModule].title) ? modules[currentModule].title : currentModule,
+    answers: answers,
+    journal: journal,
+    incidentStart: incidentStart,
+    freeNote: freeNote,
+    crews: crews,
+    sections: sections,
+    tasks: tasks,
+    mapMarkers: mapMarkers,
+    mapAreas: mapAreas,
+    pressureLines: pressureLines,
+    tacticalState: tacticalState,
+    asMonitor: typeof asMonitor !== "undefined" ? asMonitor : "EL",
+    currentGps: currentGps || null,
+    savedMapCenter: savedMapCenter || null,
+    savedMapZoom: savedMapZoom || null
+  };
+}
+
+function saveCurrentIncident(showFeedback = true) {
+  const list = getSavedIncidents();
+  const snap = buildIncidentSnapshot();
+  const label = prompt("Einsatz speichern als:", (snap.moduleTitle || "Einsatz") + " / " + snap.savedAtText);
+  if (label === null) return;
+  snap.label = label.trim() || ((snap.moduleTitle || "Einsatz") + " / " + snap.savedAtText);
+  list.unshift(snap);
+  setSavedIncidents(list.slice(0, 50));
+  addJournal("Einsatz gespeichert", snap.label);
+  if (showFeedback) {
+    alert("Einsatz wurde lokal gespeichert.");
+    renderResult();
+  }
+}
+
+function loadSavedIncident(id) {
+  const list = getSavedIncidents();
+  const snap = list.find(x => String(x.id) === String(id));
+  if (!snap) {
+    alert("Gespeicherter Einsatz wurde nicht gefunden.");
+    return;
+  }
+  if (!confirm("Gespeicherten Einsatz öffnen? Aktuelle nicht gespeicherte Änderungen gehen verloren.")) return;
+
+  if (snap.activeUser) saveActiveUser(snap.activeUser);
+  currentModule = snap.module;
+  answers = Array.isArray(snap.answers) ? snap.answers : [];
+  journal = Array.isArray(snap.journal) ? snap.journal : [];
+  incidentStart = snap.incidentStart || snap.savedAtText || nowTime();
+  freeNote = snap.freeNote || "";
+  crews = Array.isArray(snap.crews) ? snap.crews : [];
+  sections = Array.isArray(snap.sections) ? snap.sections : [];
+  tasks = Array.isArray(snap.tasks) ? snap.tasks : [];
+  mapMarkers = Array.isArray(snap.mapMarkers) ? snap.mapMarkers : [];
+  mapAreas = Array.isArray(snap.mapAreas) ? snap.mapAreas : [];
+  pressureLines = Array.isArray(snap.pressureLines) ? snap.pressureLines : [];
+  if (snap.tacticalState) tacticalState = snap.tacticalState;
+  if (typeof snap.asMonitor !== "undefined") asMonitor = snap.asMonitor;
+  currentGps = snap.currentGps || null;
+  savedMapCenter = snap.savedMapCenter || null;
+  savedMapZoom = snap.savedMapZoom || null;
+  step = 999;
+  addJournal("Gespeicherter Einsatz geöffnet", snap.label || snap.moduleTitle || "Einsatz");
+  renderResult();
+}
+
+function deleteSavedIncident(id) {
+  const list = getSavedIncidents();
+  const item = list.find(x => String(x.id) === String(id));
+  if (!item) return;
+  if (!confirm("Gespeicherten Einsatz wirklich löschen?\\n\\n" + (item.label || item.moduleTitle || "Einsatz"))) return;
+  setSavedIncidents(list.filter(x => String(x.id) !== String(id)));
+  renderResult();
+}
+
+function renderSavedIncidentsModule() {
+  const list = getSavedIncidents();
+  return '<div id="sec-speicher" class="card anchor-spacer"><h2>💾 Gespeicherte Einsätze</h2>' +
+    '<p class="small">Einsätze werden lokal auf diesem Gerät gespeichert. Sie bleiben erhalten, solange Browser-/App-Daten nicht gelöscht werden.</p>' +
+    '<button onclick="saveCurrentIncident()">Aktuellen Einsatz speichern</button>' +
+    (list.length ? list.map(e =>
+      '<div class="saved-incident">' +
+        '<b>' + esc(e.label || e.moduleTitle || "Einsatz") + '</b><br>' +
+        '<span class="small">Einsatztyp: ' + esc(e.moduleTitle || e.module || "-") + '</span><br>' +
+        '<span class="small">Gespeichert: ' + esc(e.savedAtText || e.savedAt || "-") + '</span><br>' +
+        '<span class="small">Journal-Einträge: ' + (Array.isArray(e.journal) ? e.journal.length : 0) + ' · Marker: ' + (Array.isArray(e.mapMarkers) ? e.mapMarkers.length : 0) + ' · Flächen: ' + (Array.isArray(e.mapAreas) ? e.mapAreas.length : 0) + '</span>' +
+        '<div class="storage-actions">' +
+          '<button onclick="loadSavedIncident(' + e.id + ')">Öffnen</button>' +
+          '<button onclick="deleteSavedIncident(' + e.id + ')">Löschen</button>' +
+        '</div>' +
+      '</div>'
+    ).join("") : '<p class="small">Noch keine gespeicherten Einsätze vorhanden.</p>') +
+    '</div>';
+}
+
+function updateSavedIncidentsBottom() {
+  const box = document.getElementById("savedIncidentsBottom");
+  if (!box) return;
+  if (!currentModule) {
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML = renderSavedIncidentsModule();
+}
+
+
+
+function ensureSectionIds() {
+  const cards = Array.from(document.querySelectorAll(".card"));
+
+  const mapping = [
+    ["Taktische Mittelprüfung", "sec-mittel"],
+    ["Atemschutzüberwachung", "sec-as"],
+    ["Taktische Hinweise", "sec-hinweise"],
+    ["GPS-Landkarte", "sec-karte"],
+    ["Automatische Nachforderungsempfehlung", "sec-nachforderung"],
+    ["Trupp- & Atemschutzführung", "sec-trupps"],
+    ["Einsatzabschnitte", "sec-abschnitte"],
+    ["Einsatzjournal", "sec-journal"],
+    ["Entscheidungspfad / Einsatznotiz", "sec-entscheidungspfad"],
+    ["Gespeicherte Einsätze", "sec-speicher"]
+  ];
+
+  mapping.forEach(([text, id]) => {
+    let el = cards.find(c => {
+      if (c.id === "sec-lageboard" || c.id === "sec-auftraege") return false;
+      const h = c.querySelector("h2,h3");
+      return h && h.textContent && h.textContent.includes(text);
+    });
+
+    if (!el) {
+      el = cards.find(c => {
+        if (c.id === "sec-lageboard" || c.id === "sec-auftraege") return false;
+        return c.textContent && c.textContent.includes(text);
+      });
+    }
+
+    if (el) {
+      el.id = id;
+      el.classList.add("anchor-spacer");
+    }
+  });
+}
+
+
+function dedupeDecisionPathModules() {
+  const cards = Array.from(document.querySelectorAll(".card"))
+    .filter(c => c.textContent && c.textContent.includes("Entscheidungspfad / Einsatznotiz"));
+
+  if (cards.length <= 1) return;
+
+  const keep = cards[cards.length - 1];
+
+  cards.forEach(c => {
+    if (c !== keep) c.remove();
+  });
+
+  keep.id = "sec-entscheidungspfad";
+  keep.classList.add("anchor-spacer");
+}
+
+function moveDecisionPathBeforeStorage() {
+  const app = document.getElementById("app");
+  const storage = document.getElementById("savedIncidentsBottom");
+  const decision = document.getElementById("sec-entscheidungspfad");
+  if (!app || !storage || !decision) return;
+  storage.parentNode.insertBefore(decision, storage);
+}
+
+function renderFinalFooterBottom() {
+  const box = document.getElementById("finalFooterBottom");
+  if (!box) return;
+  if (!currentModule) {
+    box.innerHTML = "";
+    return;
+  }
+  box.innerHTML =
+    '<div class="small" style="padding:16px 8px 28px;color:#64748b;">' +
+    'Validierung empfohlen: lokales Material, kantonale Weisungen, FKS-Reglemente, Herstellerangaben und Ausbildung berücksichtigen.<br><br>' +
+    '<b>Idee und Umsetzung: Yannick Boehrer</b>' +
+    '</div>';
+}
+
+function moveFooterToVeryBottom() {
+  const app = document.getElementById("app");
+  if (!app) return;
+  const all = Array.from(app.querySelectorAll("div, p"));
+  all.forEach(el => {
+    const txt = el.textContent || "";
+    if (txt.includes("Validierung empfohlen") && txt.includes("Idee und Umsetzung")) {
+      el.style.display = "none";
+    }
+  });
+  renderFinalFooterBottom();
+}
+
+
+
+function renderResult() {
+  if (!userConfirmedThisSession || !activeUser) {
+    app.innerHTML = renderUserStart();
+    return;
+  }
+
+  const mod = modules[currentModule], s = score(), r = riskClass(s), rec = mod.recommendation;
+  app.innerHTML = renderQuickNav() + renderActiveUserBox() +
+    '<div id="sec-top" class="anchor-spacer"></div>' +
+    '<div class="card risk ' + r[0] + '"><h2>Lagebewertung: ' + esc(r[1]) + '</h2><div>Risikowert: ' + s + '</div></div>' +
+    '<div class="card"><h2>' + esc(mod.title) + ' – Taktikvorschlag</h2><p><b>' + esc(rec.tactic) + '</b></p>' +
+    '<div class="tabs"><button class="tab ' + (activeTab==="implementation"?"active":"") + '" onclick="setTab(\'implementation\')">Umsetzung</button>' +
+    '<button class="tab ' + (activeTab==="equipment"?"active":"") + '" onclick="setTab(\'equipment\')">Geräte</button>' +
+    '<button class="tab ' + (activeTab==="call"?"active":"") + '" onclick="setTab(\'call\')">Nachfordern</button>' +
+    '<button class="tab ' + (activeTab==="dont"?"active":"") + '" onclick="setTab(\'dont\')">Nicht tun</button></div>' + renderDetail(rec) + '</div>' +
+    renderBoard() + renderReminderModule() + renderTacticalModule() + renderASMonitoring() + renderTacticalHintsModule() + safeRenderMapModule() + renderAutoCalls() + renderTasks() + renderCrewManagement() + renderSections() +
+    '<div id="sec-entscheidungspfad" class="card anchor-spacer""><h2>Entscheidungspfad / Einsatznotiz</h2>' +
+    answers.map(a => '<div class="path"><span class="small">' + esc(a.question) + '</span><br><b>' + esc(a.value) + '</b></div>').join("") +
+    '<div class="row"><button onclick="back()">Antwort korrigieren</button><button onclick="start()">Neuer Einsatz</button><button onclick="window.print()">Drucken / als PDF speichern</button><button onclick="exportRapportText()">Rapport als TXT herunterladen</button></div></div>' +
+    '<div class="card rapport"><h2>Einsatzjournal mit Zeitstempel</h2><div class="small">Einsatzstart: ' + esc(incidentStart || "-") + '</div>' +
+    journal.map(j => '<div class="journal"><span class="time">[' + esc(j.time) + '] ' + esc(j.type) + '</span><br><b>' + esc(j.text) + '</b></div>').join("") +
+    '<h3>Freie Einsatznotiz</h3><textarea class="textarea" oninput="saveFreeNote(this.value)" placeholder="Hier zusätzliche Notizen eintragen: Lage, Aufträge, Rückmeldungen, Nachforderungen ...">' + esc(freeNote) + '</textarea></div>' +
+    '<div class="footer">Validierung empfohlen: lokales Material, kantonale Weisungen, FKS-Reglemente, Herstellerangaben und Ausbildung berücksichtigen.<br><br><b>Idee und Umsetzung: Yannick Boehrer</b></div>'; setTimeout(function() {
+    try {
+      initLeafletMap();
+    } catch (e) {
+      console.log("Kartenmodul Fehler:", e);
+      const md = document.getElementById("realMap");
+      if (md) {
+        md.innerHTML = '<div class="map-warn"><b>Kartenmodul konnte nicht gestartet werden.</b><br>Die App bleibt nutzbar. Ursache meist: lokale Datei, blockierte Kartendaten oder Browser-Beschränkung.</div>';
+      }
+    }
+  }, 100);
+  setupReminderTimer() ;
+
+  updateSavedIncidentsBottom();
+  ensureSectionIds();
+  moveDecisionPathBeforeStorage();
+  dedupeDecisionPathModules();
+  ensureSectionIds();
+  moveFooterToVeryBottom();
+
+  setTimeout(setupQuickNavObserver, 250);
+}
+
+
+let deferredPrompt = null;
+const installBtn = document.getElementById("installBtn");
+
+window.addEventListener("beforeinstallprompt", function(e) {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (installBtn) installBtn.style.display = "block";
+});
+
+if (installBtn) {
+  installBtn.addEventListener("click", async function() {
+    if (!deferredPrompt) {
+      alert("Falls kein Installationsfenster erscheint: Browser-Menü öffnen und 'Zum Startbildschirm hinzufügen' wählen.");
+      return;
+    }
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.style.display = "none";
+  });
+}
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", function() {
+    navigator.serviceWorker.register("./service-worker.js").catch(function(err) {
+      console.log("Service Worker konnte nicht registriert werden:", err);
+    });
+  });
+}
+
+start();
+</script>
+</body>
+</html>

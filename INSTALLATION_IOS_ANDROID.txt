@@ -1,0 +1,26 @@
+FKS Einsatz-App – Installation iOS & Android
+
+Wichtig:
+Eine PWA muss über HTTPS geöffnet werden, damit Installation, Offline-Cache und GPS zuverlässig funktionieren.
+Direkt aus einer lokalen Datei ist sie testbar, aber nicht vollständig installierbar.
+
+ANDROID:
+1. ZIP entpacken.
+2. Ordner auf einen HTTPS-Webserver hochladen, z.B. Netlify, GitHub Pages, eigener Webserver.
+3. Link in Chrome öffnen.
+4. Menü ⋮ öffnen.
+5. „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.
+
+iPHONE / iPAD:
+1. ZIP entpacken.
+2. Ordner auf einen HTTPS-Webserver hochladen.
+3. Link in Safari öffnen.
+4. Teilen-Symbol drücken.
+5. „Zum Home-Bildschirm“ wählen.
+6. App startet danach wie eine normale App.
+
+Hinweis:
+iOS erlaubt Installation von PWAs nur zuverlässig über Safari.
+Android funktioniert am besten mit Chrome.
+
+Idee und Umsetzung: Yannick Boehrer

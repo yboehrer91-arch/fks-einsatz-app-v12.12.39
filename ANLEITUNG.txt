@@ -1,0 +1,9 @@
+FKS Einsatzentscheidungs-App – Version 12.12.39 Benutzerwahl bei Start
+
+Korrektur:
+- Beim App-/Seitenstart erscheint immer zuerst die Benutzerwahl.
+- Der zuletzt verwendete Benutzer wird nur vorgeschlagen.
+- Die App startet erst weiter, nachdem der Benutzer aktiv bestätigt/ausgewählt wurde.
+- Innerhalb derselben Sitzung bleibt der gewählte Benutzer aktiv.
+
+Idee und Umsetzung: Yannick Boehrer
